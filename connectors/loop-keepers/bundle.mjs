@@ -12,7 +12,7 @@ const [archive] = process.argv.slice(2);
 if (!archive) throw new Error("usage: node bundle.mjs <player.tgz>");
 const out = await mkdtemp(join(tmpdir(), "castellan-bundle-"));
 try {
-  const keepers = ["player", "codex/agent", "claude-code/prepare", "claude-code/first-turn", "claude-code/stop-hook"];
+  const keepers = ["player", "codex/agent", "claude-code/prepare", "claude-code/first-turn", "claude-code/model-hook", "claude-code/stop-hook"];
   await build({
     entryPoints: [...keepers.map(name => ({ in: join(here, `${name}.mjs`), out: name })), { in: join(here, "../mcp/src/main.ts"), out: "mcp/bin/castellan-mcp" }],
     outdir: out, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "warning",

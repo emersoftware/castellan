@@ -97,7 +97,7 @@ Every keeper talks to its model the same way, through `loop-keepers/turns.mjs`, 
 - **Later turns**: only while the match runs, at most 1 every 1.5 s from the start of the previous decision, with only the text observation.
 - **After a process restart** (`CASTELLAN_RESUME`): the first turn again, plus 1 line saying the earlier conversation is gone.
 
-A keeper reports who plays its seat: model, provider, effort, harness and version, which every replay keeps and shows. Codex and Claude Code report the model again after their first answer, read from their own session record, so the replay names the one that played also without `--model` or with an alias.
+A keeper reports who plays its seat: model, provider, effort, harness and version, which every replay keeps and shows. Codex and Claude Code report the model again when the first turn acts, read from their own session record, so the replay names the one that played also without `--model` or with an alias.
 
 Each decision continues 1 private conversation per match: Codex, OpenCode, Cursor, DeepSeek and MiniMax Code resume their session. Claude Code continues through its Stop hook. Antigravity keeps one `agy` conversation. No keeper loads user settings, project files or cross-match memory.
 

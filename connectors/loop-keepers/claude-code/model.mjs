@@ -1,6 +1,6 @@
 // @ts-check
 // The model that plays a Claude Code seat. Without --model, or with an alias such as "opus", only the session's
-// own transcript names it, so the launcher's report is completed after the first answer.
+// own transcript names it, so the launcher's report is completed during the first turn, which can last the whole match.
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { reportConfiguration } from "../metadata.mjs";
@@ -17,8 +17,9 @@ export async function confirmModel(input) {
   if (!pending) return;
   let text = "";
   for await (const chunk of input) text += chunk;
-  const lines = (await readFile(JSON.parse(text).transcript_path, "utf8")).split("\n").filter(Boolean);
+  // Claude Code may be writing the last line.
+  const lines = (await readFile(JSON.parse(text).transcript_path, "utf8")).split("\n").slice(0, -1);
   // "<synthetic>" marks the messages Claude Code writes itself.
   const model = lines.map(line => JSON.parse(line).message?.model).filter(name => name && name !== "<synthetic>").at(-1);
-  if (model && await reportConfiguration({ ...JSON.parse(pending), model })) await rm(UNCONFIRMED);
+  if (model && await reportConfiguration({ ...JSON.parse(pending), model })) await rm(UNCONFIRMED, { force: true });
 }

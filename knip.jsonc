@@ -40,7 +40,7 @@
       "entry": [
         "{antigravity,codex,cursor,deepseek,jev,minimax,opencode}/agent.mjs",
         "antigravity/{play,preflight,tool}.mjs",
-        "claude-code/{first-turn,prepare,stop-hook}.mjs",
+        "claude-code/{first-turn,model-hook,prepare,stop-hook}.mjs",
         // Run by the launcher that public/play.sh downloads, and by OpenClaw's setup.
         "{player,report}.mjs",
         "deepseek/{game-tools,key,setup}.mjs",

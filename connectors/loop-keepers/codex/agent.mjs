@@ -41,7 +41,8 @@ async function playedModel(home, thread) {
   const sessions = join(home, "sessions");
   const file = (await readdir(sessions, { recursive: true })).find(name => name.endsWith(`${thread}.jsonl`));
   if (!file) return {};
-  const records = (await readFile(join(sessions, file), "utf8")).split("\n").filter(Boolean).map(line => JSON.parse(line));
+  // Codex may be writing the last line.
+  const records = (await readFile(join(sessions, file), "utf8")).split("\n").slice(0, -1).map(line => JSON.parse(line));
   const { model, effort } = records.filter(record => record.type === "turn_context").at(-1)?.payload ?? {};
   return { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
 }
@@ -75,13 +76,15 @@ export async function play({ env = process.env, args = process.argv.slice(2), fe
           const event = JSON.parse(raw);
           if (event.type === "thread.started" && typeof event.thread_id === "string") thread = event.thread_id;
           if (event.type === "turn.completed") turnComplete = true;
+          // Once the first turn acts, and beside it: one turn can last the whole match.
+          if (event.type === "item.completed" && !modelKnown) {
+            modelKnown = true;
+            void playedModel(home, thread).then(played => reportConfiguration({ ...configuration, ...played }, { env, fetchImpl }))
+              .catch(() => console.error("castellan codex: the model that plays could not be read."));
+          }
         } catch { /* plain CLI diagnostics */ }
       }, { idleMs }).catch(error => { throw Object.assign(error, { session: thread }); });
       if (code !== 0 || !turnComplete || !thread) throw Object.assign(new Error(`Codex decision incomplete (exit ${code})`), { session: thread });
-      // Beside the next decision, which never waits for it.
-      if (!modelKnown) void playedModel(home, thread).then(played => reportConfiguration({ ...configuration, ...played }, { env, fetchImpl }))
-        .catch(() => console.error("castellan codex: the model that plays could not be read."));
-      modelKnown = true;
       return { session: thread };
     } });
   } finally {

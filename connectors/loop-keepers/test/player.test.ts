@@ -32,13 +32,14 @@ else (async () => {
     gameState: setting("command") && await gameState(setting("command"), setting("args")) }));
   console.log("SECRET OPPONENT CHAT");
   console.log(JSON.stringify({ type: "thread.started", thread_id: "00000000-0000-4000-8000-000000000001" }));
-  setTimeout(() => console.log(JSON.stringify({ type: "turn.completed" })), 200);
+  // One turn that lasts the whole match: the model must be known before it completes.
+  setTimeout(() => {}, 5500);
+  if (${JSON.stringify(bin)} === "codex") setTimeout(() => console.log(JSON.stringify({ type: "item.completed", item: { type: "mcp_tool_call" } })), 200);
   // Each harness records the model that plays where the real one does.
   if (${JSON.stringify(bin)} === "claude") {
-    const transcript = require("node:path").join(process.cwd(), "transcript.jsonl"), hook = JSON.parse(fs.readFileSync(args[args.indexOf("--settings") + 1], "utf8")).hooks.Stop[0].hooks[0].command;
+    const transcript = require("node:path").join(process.cwd(), "transcript.jsonl"), hook = JSON.parse(fs.readFileSync(args[args.indexOf("--settings") + 1], "utf8")).hooks.PostToolUse[0].hooks[0].command;
     fs.writeFileSync(transcript, ["claude-served", "<synthetic>"].map(model => JSON.stringify({ type: "assistant", message: { model } }) + "\\n").join(""));
     require("node:child_process").spawnSync("sh", ["-c", hook], { input: JSON.stringify({ transcript_path: transcript }), stdio: ["pipe", "ignore", "inherit"] });
-    setTimeout(() => {}, 5500);
   } else {
     const sessions = require("node:path").join(process.env.CODEX_HOME, "sessions/2026");
     fs.mkdirSync(sessions, { recursive: true });
