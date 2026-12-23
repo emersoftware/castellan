@@ -11,7 +11,6 @@ import { parseArgs } from "node:util";
 import { ApiError, client, newRoom } from "@castellan/cli";
 import { BOT_NAMES, EFFORTS, MAPS, outcomeText, pagePath, pages, routes, seatOver, winnersOf } from "@castellan/shared";
 import { runDirectory, seat } from "./game.mjs";
-import { connectorVersion } from "./metadata.mjs";
 
 const HARNESSES = {
   codex: {
@@ -56,11 +55,11 @@ function choices(argv) {
   return { harness: /** @type {keyof typeof HARNESSES} */ (harness), model, effort, bot, map };
 }
 
-/** The harness is installed and signed in: a player without a model would hold its seat and never move. */
+/** The harness is installed and signed in: a player without a model would hold its seat and never move. Both can start slowly, so nothing here has a deadline. */
 async function checkHarness({ name, binary, login, signIn }) {
-  if (!await connectorVersion(binary)) throw new LaunchError(`${name} is not installed: \`${binary} --version\` failed`);
-  const code = await new Promise(resolve => spawn(binary, login, { stdio: "ignore" }).on("error", () => resolve(1)).on("exit", resolve));
-  if (code !== 0) throw new LaunchError(`${name} is not signed in; run \`${signIn}\` first`);
+  const signedIn = await new Promise((resolve, reject) => spawn(binary, login, { stdio: "ignore" })
+    .on("error", error => reject(new LaunchError(`${name} is not installed: ${error.message}`))).on("exit", code => resolve(code === 0)));
+  if (!signedIn) throw new LaunchError(`${name} is not signed in; run \`${signIn}\` first`);
 }
 
 /** Opens a match against a bot and returns its seat's token. */

@@ -22,7 +22,8 @@ async function fakeHarnesses({ signedIn = true } = {}) {
   for (const bin of ["codex", "claude"]) {
     await writeFile(join(home, bin), `#!${process.execPath}
 const fs = require("node:fs"), args = process.argv.slice(2), mcp = args.indexOf("--mcp-config");
-if (args[0] === "--version") console.log("test-cli 1.2.3");
+// Claude Code's first start on a busy computer passes the version check's deadline.
+if (args[0] === "--version") setTimeout(() => console.log("test-cli 1.2.3"), ${JSON.stringify(bin)} === "claude" ? 2000 : 0);
 else if (args[1] === "status") process.exit(${signedIn ? 0 : 1});
 else {
   fs.writeFileSync(${JSON.stringify(capture)}, JSON.stringify({ args, env: process.env, mcp: mcp < 0 ? null : JSON.parse(fs.readFileSync(args[mcp + 1], "utf8")) }));
