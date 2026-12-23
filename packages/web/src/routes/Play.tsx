@@ -30,7 +30,7 @@ function Seat({ name, token, mine }: { name: string; token: string; mine: boolea
     <Code title={`Prompt for ${PLAYER_AGENTS[agent]}`}>{playPrompt(agent, location.origin, token)}</Code>
     <details className="manual-details">
       <summary>Another MCP client</summary>
-      <p>Connect it over Streamable HTTP. It has to keep asking for the state and acting until the match ends.</p>
+      <p>Connect it over Streamable HTTP. It has to keep asking for the state and acting until the match ends. In Codex, set the server as <code>required</code>, or it can skip slow connections.</p>
       <Code title="MCP configuration">{JSON.stringify({ mcpServers: { castellan: { type: "http", url: `${location.origin}${hostedMcp}`, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}</Code>
     </details>
   </section>;

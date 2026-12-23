@@ -14,7 +14,6 @@ set -eu
 site=${CASTELLAN_SITE:-https://rts.emersoftware.cl}
 export CASTELLAN_SITE="$site"
 export CASTELLAN_SERVER="${CASTELLAN_SERVER:-$site/arena}"
-export CASTELLAN_MCP_URL="${CASTELLAN_MCP_URL:-$site/mcp}"
 
 for tool in node curl tar; do
   command -v "$tool" >/dev/null || { echo "castellan: $tool is required" >&2; exit 1; }

@@ -21,8 +21,10 @@ export interface CallLimits {
   sandboxCost: number;
 }
 
-/** Measured on 2026-12-23: a two-player match takes 0.13 cores and about 100 MiB; a six-player one, 0.35
- * cores, and three of those fall behind the clock on one core. A spectator takes 1.3 Mbps. */
+/**
+ * Measured on 2026-12-23: a two-player match takes 0.17 cores of the arena's host and about 100 MiB; a six-player
+ * one, 0.35 cores, and three of those fall behind the clock on one core. A spectator takes 1.3 Mbps.
+ */
 export const PUBLIC_LIMITS: HostingLimits = {
   openSeats: 12,
   openSeatsPerClient: 6,

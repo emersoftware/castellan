@@ -29,7 +29,8 @@ ARENA_HOST=<ssh name> ARENA_BUILDER=<ssh name of an amd64 machine> deploy/arena/
 
 It builds the image on the builder, loads it on the host, writes `/etc/castellan/compose.yaml` and waits until both servers are
 healthy. **It ends the live matches.** To go back, deploy the earlier commit; its image stays on the host until you remove it.
-Deploy the Worker separately (`pnpm cloud:deploy`).
+Deploy the Worker separately (`pnpm cloud:deploy`). Both SSH hosts must accept a
+non-interactive login (`ssh-add` the key first).
 
 First time only: create the tunnel and both VPC services (`wrangler tunnel`, `wrangler vpc`), put their IDs in
 `wrangler.jsonc`, and save the tunnel's token in `/etc/castellan/tunnel-token`, mode 400, owned by user 65532.

@@ -25,18 +25,32 @@ const fs = require("node:fs"), args = process.argv.slice(2), mcp = args.indexOf(
 // Claude Code's first start on a busy computer passes the version check's deadline.
 if (args[0] === "--version") setTimeout(() => console.log("test-cli 1.2.3"), ${JSON.stringify(bin)} === "claude" ? 2000 : 0);
 else if (args[1] === "status") process.exit(${signedIn ? 0 : 1});
-else {
-  fs.writeFileSync(${JSON.stringify(capture)}, JSON.stringify({ args, env: process.env, mcp: mcp < 0 ? null : JSON.parse(fs.readFileSync(args[mcp + 1], "utf8")) }));
+else (async () => {
+  const setting = name => { const found = args.find(arg => arg.startsWith("mcp_servers.castellan." + name + "=")); return found && JSON.parse(found.slice(found.indexOf("=") + 1)); };
+  fs.writeFileSync(${JSON.stringify(capture)}, JSON.stringify({ args, env: process.env, mcp: mcp < 0 ? null : JSON.parse(fs.readFileSync(args[mcp + 1], "utf8")),
+    gameState: setting("command") && await gameState(setting("command"), setting("args")) }));
   console.log("SECRET OPPONENT CHAT");
   console.log(JSON.stringify({ type: "thread.started", thread_id: "00000000-0000-4000-8000-000000000001" }));
   console.log(JSON.stringify({ type: "turn.completed" }));
   if (${JSON.stringify(bin)} === "claude") setTimeout(() => {}, 5500);
+})();
+/** Calls the configured MCP server's \`state\` tool, as the harness would. */
+function gameState(command, args) {
+  const server = require("node:child_process").spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
+  const send = message => server.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\\n");
+  send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
+  send({ method: "notifications/initialized" });
+  send({ id: 2, method: "tools/call", params: { name: "state", arguments: {} } });
+  return new Promise(resolve => require("node:readline").createInterface(server.stdout).on("line", line => {
+    const { id, result } = JSON.parse(line);
+    if (id === 2) { server.kill(); resolve(result.content[0].text); }
+  }));
 }
 `);
     await chmod(join(home, bin), 0o700);
   }
   const env = { PATH: `${home}:${process.env.PATH}`, HOME: home, TMPDIR: tmpdir(), CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "outer", CLAUDE_CODE_OAUTH_TOKEN: "login" };
-  return { env, launch: async () => JSON.parse(await readFile(capture, "utf8")) as { args: string[]; env: Record<string, string>; mcp: any } };
+  return { env, launch: async () => JSON.parse(await readFile(capture, "utf8")) as { args: string[]; env: Record<string, string>; mcp: any; gameState: string } };
 }
 
 async function gameServer() {
@@ -67,9 +81,12 @@ it("opens a match against a bot from the downloaded archive and reports its resu
   // What the player says or reads stays in its log, away from whoever launched it.
   expect(result.stdout).not.toContain("SECRET OPPONENT CHAT");
 
-  const { args, env: seen } = await launch();
+  const { args, env: seen, gameState } = await launch();
   expect(args).toEqual(expect.arrayContaining(["-m", "some-model", 'model_reasoning_effort="low"', "--ignore-user-config", "shell_tool",
-    `mcp_servers.castellan.url="${address}/mcp"`, 'mcp_servers.castellan.bearer_token_env_var="CASTELLAN_TOKEN"']));
+    // Without it a turn whose server is slow to start has no game tools.
+    "mcp_servers.castellan.required=true"]));
+  // The packaged MCP server plays this seat.
+  expect(gameState).toContain("you are p1");
   expect(args.join(" ")).not.toContain(seen.CASTELLAN_TOKEN);
 }, 60_000);
 
@@ -78,11 +95,12 @@ it("takes the seat of a token with an isolated Claude Code outside the launching
   const room = JSON.parse(await newRoom(client({ env: {}, server: url }), { json: true, names: ["me", "friend"] }));
   await state(client({ env: {}, server: url, token: room.players[1].token }));
   const result = await run(process.execPath, [path("../player.mjs"), "claude"], { ...env, CASTELLAN_SITE: "https://site.example", CASTELLAN_SERVER: url,
-    CASTELLAN_MCP_URL: "https://site.example/mcp", CASTELLAN_TOKEN: room.players[0].token });
+    CASTELLAN_TOKEN: room.players[0].token });
   expect(result.code).toBe(0);
   expect(result.stdout).toContain(`Claude Code plays p1 in match ${room.id}`);
   const { args, env: seen, mcp } = await launch();
-  expect(mcp).toEqual({ mcpServers: { castellan: { type: "http", url: "https://site.example/mcp", headers: { Authorization: "Bearer ${CASTELLAN_TOKEN}" } } } });
+  expect(mcp).toEqual({ mcpServers: { castellan: { command: "node", args: [path("../../mcp/bin/castellan-mcp.mjs")],
+    env: { CASTELLAN_SERVER: "${CASTELLAN_SERVER:-http://localhost:4400}", CASTELLAN_TOKEN: "${CASTELLAN_TOKEN}" } } } });
   expect(args).toEqual(expect.arrayContaining(["--strict-mcp-config", "--tools", "--effort", "low"]));
   expect(seen).toMatchObject({ CASTELLAN_TOKEN: room.players[0].token, CLAUDE_CODE_OAUTH_TOKEN: "login" });
   expect(seen).not.toHaveProperty("CLAUDECODE");

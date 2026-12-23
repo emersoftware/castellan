@@ -22,8 +22,9 @@ services:
       REPLAY_DIR: /data/replays
     volumes: [replays:/data]
     networks: { arena: { aliases: [arena.castellan.internal] } }
-    # The game's share of a machine with 2 cores and 4 GB that also runs other services.
-    cpus: 1
+    # The game's share of a machine with 2 cores and 4 GB. The other services there go first when both are busy.
+    cpus: 1.5
+    cpu_shares: 256
     mem_limit: 1g
     pids_limit: 256
     # Time to save what is being written; live matches end with the server.

@@ -31,9 +31,9 @@ export async function isolatedHome(root, env = process.env) {
   return { home, workspace };
 }
 
-function codexArgs({ workspace, session, args, prompt, env }) {
+function codexArgs({ workspace, session, args, prompt }) {
   return [...isolatedExec({ workspace, session }), "--json",
-    ...codexMcpFlags(env), ...args, prompt];
+    ...codexMcpFlags, ...args, prompt];
 }
 
 /** A turn that prints no JSON event for this long is stalled: game tools time out after 60 s, so a live
@@ -55,7 +55,7 @@ export async function play({ env = process.env, args = process.argv.slice(2), fe
     configuration.contextPolicy += `; stalled-turn-retry-after-${idleMs / 1000}s-silence`;
     await reportConfiguration(configuration, { env, fetchImpl });
     return await playSeat({ name: "codex", prompt, env, fetchImpl, minIntervalMs, pollMs, decide: async (turn, { session, signal }) => {
-      const child = spawnImpl(codexBin(env), codexArgs({ workspace, session, args, prompt: turn, env }), {
+      const child = spawnImpl(codexBin(env), codexArgs({ workspace, session, args, prompt: turn }), {
         cwd: workspace, env: { ...env, CASTELLAN_SERVER: serverUrl(env.CASTELLAN_SERVER), CODEX_HOME: home }, stdio: ["ignore", "pipe", "inherit"],
       });
       let thread = session, turnComplete = false;
