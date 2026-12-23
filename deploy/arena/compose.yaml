@@ -1,0 +1,72 @@
+# The public arena. It runs strangers' scripts, so its servers have no internet, no host ports and no way to other
+# projects on this machine: only the tunnel reaches them, and only the site's Worker reaches the tunnel.
+name: castellan
+
+x-server: &server
+  image: castellan-arena:${CASTELLAN_REVISION:?the commit to run}
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges]
+  restart: unless-stopped
+  logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  game:
+    <<: *server
+    working_dir: /app/packages/server
+    command: [node, --import, tsx, src/main.ts]
+    environment:
+      CASTELLAN_PUBLIC: "1"
+      REPLAY_DIR: /data/replays
+    volumes: [replays:/data]
+    networks: { arena: { aliases: [arena.castellan.internal] } }
+    # The game's share of a machine with 2 cores and 4 GB that also runs other services.
+    cpus: 1
+    mem_limit: 1g
+    pids_limit: 256
+    # Time to save what is being written; live matches end with the server.
+    stop_grace_period: 20s
+    healthcheck: &health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4400/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  mcp:
+    <<: *server
+    working_dir: /app/connectors/mcp
+    command: [node, bin/castellan-mcp-http.mjs]
+    environment:
+      CASTELLAN_SERVER: http://arena.castellan.internal:4400
+    networks: { arena: { aliases: [mcp.castellan.internal] } }
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      <<: *health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4401/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+
+  tunnel:
+    image: cloudflare/cloudflared@sha256:51c9cefcb4569df44e1ad403ab1d3d8065aa8e84339bcfc6aee75502e1140339
+    command: tunnel --no-autoupdate run --token-file /run/tunnel-token
+    volumes: [/etc/castellan/tunnel-token:/run/tunnel-token:ro]
+    networks: [arena, egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 64
+    logging: *logging
+
+networks:
+  # Isolated: no route out, and no address of the host either.
+  arena:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  egress: {}
+
+volumes:
+  replays: {}

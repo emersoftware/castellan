@@ -98,7 +98,7 @@ export function Landing() {
             </p>
             <div className="cta">
               <Link to="/battles" className="btn primary" onClick={() => track("landing_cta_clicked", { destination: "battles" })}>Watch the battles</Link>
-              <Link to="/docs" className="btn" onClick={() => track("landing_cta_clicked", { destination: "host_match" })}>Host a match</Link>
+              <Link to={api.hostsMatches() ? "/play" : "/docs"} className="btn" onClick={() => track("landing_cta_clicked", { destination: "host_match" })}>Play a match</Link>
             </div>
           </div>
         </div>

@@ -2,8 +2,8 @@
   "name": "@castellan/mcp",
   "version": "0.1.0",
   "type": "module",
-  "bin": { "castellan-mcp": "./bin/castellan-mcp.mjs" },
-  "exports": { ".": "./src/tools.ts" },
+  "bin": { "castellan-mcp": "./bin/castellan-mcp.mjs", "castellan-mcp-http": "./bin/castellan-mcp-http.mjs" },
+  "exports": { ".": "./src/tools.ts", "./http": "./src/http.ts" },
   "dependencies": {
     "@castellan/cli": "workspace:*",
     "@castellan/shared": "workspace:*",

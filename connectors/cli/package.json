@@ -9,6 +9,7 @@
     "tsx": "^4.20.0"
   },
   "devDependencies": {
+    "@castellan/mcp": "workspace:*",
     "@castellan/server": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.30.0"
   }

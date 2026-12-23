@@ -19,7 +19,7 @@ For the experiment manifest, set these to the settings your launcher uses: `CAST
 Compose the exact final task prompt, then register its hash before launch:
 
 ```sh
-printf '%s' "$prompt" | node connectors/loop-keepers/metadata.mjs openclaw
+printf '%s' "$prompt" | node connectors/loop-keepers/report.mjs openclaw
 ```
 
 The reporter sends only declared settings and the SHA-256 of that task string. It does not send prompt text, tokens or provider credentials. The hash does not represent OpenClaw's internal system prompt. Register again after you compose a resume prompt. The server stores each configuration change with its match tick.

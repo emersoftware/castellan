@@ -1,4 +1,4 @@
-import { publishedRoutes, routes, type MatchStatus, type Outcome, type PlayerTiming, type ReplayFile, type ReplayPlayerSummary, type RoomMode, type SeriesReplay, type SeriesSummary } from "@castellan/shared";
+import { hostedArena, publishedRoutes, routes, type BotName, type MatchStatus, type Outcome, type PlayerTiming, type ReplayFile, type ReplayPlayerSummary, type RoomMode, type SeriesReplay, type SeriesSummary } from "@castellan/shared";
 import { analyticsHeaders } from "./analytics";
 import { catalogBattles } from "./replayCatalog";
 import { PLAYER_RAMPS } from "./render/palette";
@@ -13,6 +13,8 @@ function apiFetch(path: string, init?: RequestInit) {
 }
 
 const published = () => import.meta.env.VITE_PUBLIC_REPLAYS === "true";
+/** Live matches: on the public site the arena's, behind its prefix; otherwise this server's own. */
+const arena = () => published() ? hostedArena : "";
 const seriesPath = () => published() ? publishedRoutes.series : routes.series;
 
 export interface RoomSummary {
@@ -29,6 +31,8 @@ export interface RoomSummary {
   players: { id: string; name: string; bot?: string; connected: boolean; token?: string; side?: number; team?: number }[];
   outcome?: Outcome;
 }
+
+export interface CreatedRoom extends RoomSummary { watch: string }
 
 export interface ReplaySummary {
   id: string;
@@ -60,9 +64,18 @@ export const api = {
   series: () => apiFetch(seriesPath()).then((r) => json<SeriesSummary[]>(r)),
   seriesSummary: (id: string) => apiFetch(`${seriesPath()}/${id}`).then((r) => json<SeriesSummary>(r)),
   seriesReplay: (id: string) => apiFetch(`${seriesPath()}/${id}/replay.json`).then((r) => json<SeriesReplay>(r)),
-  room: (id: string) => apiFetch(`${routes.rooms}/${id}`).then((r) => json<RoomSummary>(r)),
+  room: (id: string) => apiFetch(`${arena()}${routes.rooms}/${id}`).then((r) => json<RoomSummary>(r)),
   /** Live room: the code each player's scriptable kinds run now. */
-  roomScripts: (id: string) => apiFetch(`${routes.rooms}/${id}/scripts`, { headers: spectatorToken() ? { authorization: `Bearer ${spectatorToken()}` } : {} }).then((r) => json<LiveScripts>(r)),
+  roomScripts: (id: string) => apiFetch(`${arena()}${routes.rooms}/${id}/scripts`, { headers: spectatorToken() ? { authorization: `Bearer ${spectatorToken()}` } : {} }).then((r) => json<LiveScripts>(r)),
+
+  /** Whether this site hosts matches for its visitors. */
+  hostsMatches: () => published(),
+  /** Opens a match; the answer holds each agent's token and the host's watch path. Rejects with the server's reason. */
+  async createRoom(room: { map: string; mode?: RoomMode; players: ({ name: string } | { bot: BotName })[] }): Promise<CreatedRoom> {
+    const response = await apiFetch(`${arena()}${routes.rooms}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(room) });
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? "the arena did not answer");
+    return json<CreatedRoom>(response);
+  },
 
   /** Whether the catalogue grows while you watch: a local server records battles and series games; the published one changes only when replays are published. */
   liveCatalogue: () => !published(),
@@ -79,7 +92,7 @@ export const api = {
 
 export function spectateUrl(id: string) {
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  return `${proto}://${location.host}${routes.spectate}/${id}${spectatorToken() ? `?spectator=${encodeURIComponent(spectatorToken()!)}` : ""}`;
+  return `${proto}://${location.host}${arena()}${routes.spectate}/${id}${spectatorToken() ? `?spectator=${encodeURIComponent(spectatorToken()!)}` : ""}`;
 }
 
 /** The host capability is in the fragment, so it is not sent in page requests/referrers. */

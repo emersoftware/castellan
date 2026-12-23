@@ -4,6 +4,7 @@ import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 import { localReplays } from "@castellan/shared/local-data";
 import { buildServer } from "./app";
+import { PUBLIC_LIMITS } from "./hosting";
 
 // The server process reads its environment here only; buildServer and the modules below take options.
 const root = resolve(fileURLToPath(import.meta.url), "../../../..");
@@ -19,6 +20,7 @@ const app = await buildServer({
   // Access logs never include queries, headers or bodies.
   accessLog: env.LOG === "1",
   customStats: env.CASTELLAN_CUSTOM_STATS === "1",
+  limits: env.CASTELLAN_PUBLIC === "1" ? PUBLIC_LIMITS : undefined,
   analytics: { key: env.POSTHOG_PROJECT_TOKEN, host: env.POSTHOG_HOST, environment: env.NODE_ENV },
 });
 await app.listen({ port, host: env.HOST ?? "0.0.0.0" });

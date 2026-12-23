@@ -27,6 +27,9 @@ export const routes = {
   wait: "/wait",
 };
 
+/** Why the server closes a spectator's connection. After `behind` the viewer connects again; the others are final. */
+export const SPECTATE_CLOSE = { behind: 4408, private: 4403, missing: 4404, full: 4429 } as const;
+
 /** Limits of the player API, the same in every room and for every connector; the guide states them from here. */
 export const API_LIMITS = {
   /** Orders a player can queue for one tick, however many requests carry them; one /act or /run call carries at most this many. */
@@ -61,9 +64,13 @@ export type HistorySection = (typeof HISTORY_SECTIONS)[number];
 export const publishedApi = "/api";
 export const publishedRoutes = { replays: publishedApi + routes.replays, series: publishedApi + routes.series };
 
+/** The public site passes these prefixes to the arena it hosts: the routes one match needs, and MCP over HTTP. */
+export const hostedArena = "/arena";
+export const hostedMcp = "/mcp";
+
 /** The web app's pages, in its router's syntax: `$id` stands for a record's id. */
 export const pages = {
-  home: "/", battles: "/battles", docs: "/docs", watch: "/watch/$id", replay: "/replay/$id", record: "/record/$id",
+  home: "/", battles: "/battles", docs: "/docs", play: "/play", watch: "/watch/$id", replay: "/replay/$id", record: "/record/$id",
   seriesWatch: "/series/$id/watch", seriesReplay: "/series/$id/replay",
 } as const;
 /** A page's path for one record. */

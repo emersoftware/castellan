@@ -16,16 +16,15 @@ export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 # The instruction (CASTELLAN_PROMPT or the shared default, plus CASTELLAN_DIRECTIVE) is built by turns.mjs.
 if [ -n "$CASTELLAN_DIRECTIVE" ]; then echo "castellan claude-code: directive: $CASTELLAN_DIRECTIVE" >&2; fi
 # Run from an empty directory outside any git repo, so no project files, CLAUDE.md or
-# git status reach the player. Config paths are made absolute for that directory.
+# git status reach the player. Its configuration is written there.
 work=$(mktemp -d "${TMPDIR:-/tmp}/castellan-claude-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'kill -TERM "$pid" 2>/dev/null' INT TERM
-sed "s|\.\./\.\./mcp/bin/castellan-mcp.mjs|$here/../../mcp/bin/castellan-mcp.mjs|" "$here/.mcp.json" > "$work/mcp.json"
 sed "s|\$CLAUDE_PROJECT_DIR|$here|" "$here/settings.json" > "$work/settings.json"
-node --input-type=module -e 'import { promptOf } from "'"$here"'/../turns.mjs"; process.stdout.write(promptOf())' | node "$here/../metadata.mjs" claude-code "$@"
+node "$here/prepare.mjs" "$work/mcp.json" "$@"
 cd "$work"
 # Like every keeper: the first turn goes out once the room reaches prep.
-first=$(node "$here/first-turn.mjs") || exit 0
+first=$(node "$here/first-turn.mjs") || { status=$?; [ "$status" -eq 3 ] && exit 0; exit "$status"; }
 claude -p "$first" \
   --setting-sources "" --tools "" --disable-slash-commands \
   --mcp-config "$work/mcp.json" --strict-mcp-config \

@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@castellan/cli": "workspace:*",
-    "@castellan/shared": "workspace:*"
+    "@castellan/shared": "workspace:*",
+    "esbuild": "^0.25.0"
   }
 }

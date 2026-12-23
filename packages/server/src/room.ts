@@ -361,6 +361,10 @@ export class Room {
     return () => this.spectators.delete(s);
   }
 
+  get spectatorCount(): number {
+    return this.spectators.size;
+  }
+
   summary() {
     return {
       id: this.id,

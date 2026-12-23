@@ -3,6 +3,7 @@
 // flight, each turn built from the observations since the last delivered tick, and the same
 // pacing, retries and activity reports. A keeper supplies only how one decision runs.
 import { setTimeout as sleep } from "node:timers/promises";
+import { ApiError } from "@castellan/cli";
 import { reportActivity } from "./metadata.mjs";
 import { observedSeat, seat, seatOver } from "./game.mjs";
 import { MIN_INTERVAL_MS, turnFor } from "./turns.mjs";
@@ -44,6 +45,9 @@ export function watchMatchEnd(game, pollMs, over) {
   timer = setTimeout(poll, pollMs);
   return () => { done = true; clearTimeout(timer); };
 }
+
+/** The server no longer takes this seat's token (its room closed): no later read will. */
+const refused = error => error instanceof ApiError && (error.status === 401 || error.status === 403);
 
 /**
  * Plays the seat until its match ends: 0 when it finished, 1 when stopped first.
@@ -89,7 +93,7 @@ export async function playSeat({ name, prompt, decide, env = process.env, fetchI
           await delay(failure.retryAfterMs).catch(() => {});
           continue;
         }
-        if (failure.fatal || ++failures >= maxFailures) throw failure;
+        if (refused(error) || failure.fatal || ++failures >= maxFailures) throw failure;
         const ms = backoffMs(failures);
         warn(`castellan ${name}: ${failure.message}; retry in ${ms / 1000}s, preserving session and observation cursor`);
         await reportActivity("connector_retry", { env, fetchImpl, retryAt: new Date(Date.now() + ms).toISOString() });

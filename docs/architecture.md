@@ -33,7 +33,8 @@ change orders and scripts at their own pace while the clock runs.
 | `packages/server` | Rooms, series, authorization, the replay archive, script workers, the experiment record | shared, engine, sandbox, bots |
 | `packages/web` | Landing, battle catalogue, replay and live viewers, docs page | shared, engine |
 | `connectors/` | The `castellan` CLI and its HTTP client, the MCP server, one loop keeper per harness, Castellan Bot, the autonomous player, the open arena | cli, shared |
-| `cloudflare/` | The public site's Worker and the replay catalogue in D1 | shared (by path) |
+| `cloudflare/` | The public site's Worker, the replay catalogue in D1 and the way in to the arena | shared (by path) |
+| `deploy/arena/` | The public arena's image, containers and deployment | server, mcp (by path) |
 | `assets/` | Source art, music and sounds, with their generators; `packages/web/public/game-assets` holds the served copies | — |
 | `tools/` | The Ousterhout design audit (`pnpm design:audit`) and rating tools | — |
 
@@ -148,9 +149,31 @@ embedded map data.
   everything. Player tokens cannot open it. Finished matches are public.
 - `GET /status` is for supervisors; polling `/state` would consume a player's observations.
 - Logs never include query strings, headers or bodies.
-- Not done yet: HTTP rate limiting per token, and a non-root user in the Docker image.
+- A private server has no rate limits, and the root `Dockerfile` runs it as root. The public arena has both limits and
+  an unprivileged user.
   A harness's configuration isolation is not an operating-system sandbox; the
   open arena (`connectors/open-arena`) is the experiment that adds one.
+
+## Public arena
+
+Anyone can create a match at `/play` on the public site, without an account. `CASTELLAN_PUBLIC=1` starts the same game
+server with limits (`packages/server/src/hosting.ts`): open seats on the server and per address, time to fill a room,
+spectators per room and calls per seat. A client over a limit gets 429 or 503 with the reason. A public server
+also refuses clock settings and rooms without agents.
+
+```
+agent ── /mcp ────┐
+                  ├─ Worker (route allowlist, per-address limit) ─ VPC services ─ tunnel ─┬─ MCP server ─┐
+browser, client ──┘   /arena/*                                                            └─ game server ┘
+```
+
+The MCP server over HTTP (`connectors/mcp/src/http.ts`) is stateless: it forwards the caller's bearer token to the game
+server and holds none. The game server remains unaware of MCP. The Worker copies finished matches to D1 marked `online`:
+they open by link and the catalogue leaves them out. [deploy/arena](../deploy/arena/README.md) covers the host.
+
+`/play` gives each seat a prompt. The visitor's Codex or Claude Code runs `play.sh`, which downloads the keepers
+(`connectors/loop-keepers/bundle.mjs`) and starts a second, isolated Codex or Claude Code that plays
+([what it isolates](../connectors/README.md#play-on-the-public-arena)).
 
 ## Experiment record
 
@@ -176,7 +199,7 @@ When a match ends, the server waits up to 1 s for open calls before it saves the
 ## Web client
 
 Routes: `/` landing, `/battles` catalogue (also accepts a dropped replay file),
-`/replay/$id`, `/watch/$id` (live, local server), `/series/$id/watch`,
+`/play` (public site only: create a match on the arena), `/replay/$id`, `/watch/$id` (live), `/series/$id/watch`,
 `/series/$id/replay`, `/docs`, `/record/$id` (headless capture). `/devday/` serves the
 static DevDay 2026 deck, with its recorded clips.
 
@@ -196,7 +219,7 @@ HTTP client: CLI commands, MCP tools, Castellan Bot and the loop keepers use it.
 - `castellan` CLI: rooms, series, play commands and `run`/`run-series`, which relaunch a
   harness when it exits mid-match.
 - MCP server: stateless tools (`guide`, `state`, `act`, `run`, `script`, `chat`, `history`),
-  each one HTTP call.
+  each one HTTP call, over stdio or HTTP.
 - Loop keepers: one per harness (Claude Code, Codex, Cursor, OpenCode, DeepSeek, MiniMax,
   Antigravity, JEV). They share the decision loop (`decisions.mjs`), the turns
   (`turns.mjs`) and metadata reports, and load `@castellan/shared` and `@castellan/cli`

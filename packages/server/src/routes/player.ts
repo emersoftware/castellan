@@ -15,7 +15,11 @@ import { runOnceIsolated, validateScriptIsolated } from "../script-isolation";
 import { int, wantsText } from "./query";
 
 /** A call a player token authorized: its room, the player and the call its room's experiment records. */
-interface Seat { room: Room; player: PlayerId; call: PlayerCall }
+interface Seat {
+  room: Room; player: PlayerId; call: PlayerCall;
+  /** Runs work that starts a sandbox, in turn where the server limits its seats. */
+  sandbox: <T>(work: () => Promise<T>) => Promise<T>;
+}
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -44,11 +48,18 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
   // Every answered call closes the player's timing window (see ExperimentRecorder.call).
   app.addHook("onResponse", async (req, reply) => req.seat?.call.answer(reply.statusCode));
 
-  /** The seat a request's token opens, as a game call of its player; answers 401, or 400 for a malformed declaration. */
-  const authorize = (req: FastifyRequest, reply: FastifyReply): Seat | null => {
+  /**
+   * The seat a request's token opens, as a game call of its player that starts `sandboxes` sandboxes; answers 401,
+   * 429 when the seat calls more than the server allows, or 400 for a malformed declaration.
+   */
+  const authorize = (req: FastifyRequest, reply: FastifyReply, sandboxes = 0): Seat | null => {
     const seat = rooms.seat(bearer(req) ?? (req.query as Record<string, string>)?.token ?? "");
     if (!seat) {
       reply.code(401).send({ error: "missing or invalid token (Authorization: Bearer <token>)" });
+      return null;
+    }
+    if (seat.budget && !seat.budget.take(sandboxes)) {
+      reply.code(429).header("retry-after", "1").send({ error: "too many calls or scripts at once; wait a few seconds" });
       return null;
     }
     try {
@@ -56,7 +67,9 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
       if (declared !== undefined) seat.room.experiment.declare(seat.player, agentConfiguration(declared));
     } catch (error) { reply.code(400).send({ error: (error as Error).message }); return null; }
     seat.room.touch(seat.player);
-    req.seat = { ...seat, call: seat.room.experiment.call(seat.player, `${req.method} ${req.routeOptions.url}`) };
+    const { room, player, budget } = seat;
+    req.seat = { room, player, call: room.experiment.call(player, `${req.method} ${req.routeOptions.url}`),
+      sandbox: (work) => budget ? budget.sandbox(work) : work() };
     return req.seat;
   };
 
@@ -122,13 +135,14 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
   });
 
   app.post(routes.act, async (req, reply) => {
-    const seat = authorize(req, reply);
-    if (!seat) return;
     const body = req.body as { orders?: unknown; since?: number } | undefined;
+    const scriptOrders = Array.isArray(body?.orders) ? body.orders.slice(0, API_LIMITS.orders).filter((o) => o?.type === "script").length : 0;
+    const seat = authorize(req, reply, scriptOrders);
+    if (!seat) return;
     if (!Array.isArray(body?.orders)) return reply.code(400).send({ error: `body must be {"orders":[...]} (max ${API_LIMITS.orders})` });
     // Orders past the cap are answered too, so a client never mistakes a dropped order for an applied one.
     const orders = (body!.orders as Order[]).slice(0, API_LIMITS.orders);
-    const scripts = await Promise.all(orders.map((o) => (o?.type === "script" ? prepareScript(o.code, "js", ruleset) : null)));
+    const scripts = await Promise.all(orders.map((o) => (o?.type === "script" ? seat.sandbox(() => prepareScript(o.code, "js", ruleset)) : null)));
     const prepared = orders.map((o, i) => (scripts[i]?.ok ? { ...o, code: scripts[i]!.code } : o)) as Order[];
     const { results: applied } = await seat.room.act(seat.player, prepared);
     const results: OrderResult[] = [...applied, ...body!.orders.slice(API_LIMITS.orders).map(() => ({ ok: false as const, reason: `over ${API_LIMITS.orders} orders per call` }))];
@@ -141,7 +155,7 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
 
   // A one-shot player script: reads the full JSON view and rules, returns orders applied like /act.
   app.post(routes.run, async (req, reply) => {
-    const seat = authorize(req, reply);
+    const seat = authorize(req, reply, 1);
     if (!seat) return;
     const body = req.body as { code?: unknown; lang?: unknown } | undefined;
     if (typeof body?.code !== "string" || !body.code.trim()) return reply.code(400).send({ error: 'body must be {"code":"...","lang"?:"js"|"ts"}' });
@@ -152,7 +166,7 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
       code = stripped.code;
     }
     const view = seat.room.view(seat.player);
-    const out = await runOnceIsolated(code, { view, game: seat.room.ruleset ?? ruleset });
+    const out = await seat.sandbox(() => runOnceIsolated(code, { view, game: seat.room.ruleset ?? ruleset }));
     if (out.operationalFailure && out.error) seat.room.experiment.operationalFailure(seat.player, out.error);
     const orders = out.orders.filter((o): o is Order => !!o && typeof o === "object" && RUN_ORDERS.has((o as Order).type));
     const rejected = out.orders.length - orders.length;
@@ -197,12 +211,12 @@ export const playerRoutes: FastifyPluginAsync<PlayerRoutesOptions> = async (app,
   });
 
   app.put(`${routes.scripts}/:kind`, async (req, reply) => {
-    const seat = authorize(req, reply);
+    const seat = authorize(req, reply, 1);
     if (!seat) return;
     const kind = (req.params as { kind: string }).kind;
     const body = (req.body ?? {}) as { code?: unknown; lang?: string };
     if (body.code !== null && typeof body.code !== "string") return reply.code(400).send({ error: 'body must be {"code":"...","lang":"js"|"ts"} (code null = default)' });
-    const prepared = body.code === null ? { ok: true as const, code: null } : await prepareScript(body.code, body.lang === "ts" ? "ts" : "js", ruleset);
+    const prepared = body.code === null ? { ok: true as const, code: null } : await seat.sandbox(() => prepareScript(body.code as string, body.lang === "ts" ? "ts" : "js", ruleset));
     if (!prepared.ok) return reply.code(400).send({ ok: false, error: prepared.error });
     const { results, tick } = await seat.room.act(seat.player, [{ type: "script", kind, code: prepared.code }]);
     const r = results[0];

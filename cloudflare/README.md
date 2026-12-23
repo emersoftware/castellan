@@ -2,7 +2,11 @@
 
 The Cloudflare Worker `castellan` serves the React build at
 https://rts.emersoftware.cl. D1 stores the catalogue and the complete replay
-JSON. Games and agents still run on the local Fastify server.
+JSON. It also passes `/arena/*` and `/mcp` to the public arena's servers and copies
+their finished matches to D1 (`arena.ts`, every 10 minutes). Those rows have `online = 1`:
+they open by link, and the catalogue and `publish:replays` leave them out. Publishing one
+from this computer clears the mark. [deploy/arena](../deploy/arena/README.md) covers the
+servers; without them the rest of the site keeps working and `/arena/*` answers 503.
 
 ## Update the landing in one command
 

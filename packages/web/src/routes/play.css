@@ -1,0 +1,18 @@
+.play.manual { max-width: 860px; }
+.play .manual-header { margin-left: 0; margin-bottom: 40px; }
+.play-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.play-form label { display: grid; gap: 8px; font-size: 13px; color: var(--grey); }
+.play-form :is(input, select) { width: 100%; font: inherit; font-size: 16px; color: var(--white); color-scheme: dark; background: var(--panel); border: 1px solid var(--dark-grey); border-radius: 0; padding: 9px 10px; }
+.play-form :is(input, select):focus-visible { outline: 1px solid var(--white); outline-offset: 2px; }
+.play-form > :is(p, .btn) { grid-column: 1 / -1; margin: 0; }
+.play-form .btn { justify-self: start; }
+.play-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.play-seat { border-top: 1px solid var(--line); margin-top: 32px; }
+.play-seat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.play-seat-head .manual-roster { margin: 0; }
+.play .manual-code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.play-list { padding-left: 20px; line-height: 1.65; }
+.play-list li { margin: 8px 0; max-width: 70ch; }
+@media (max-width: 720px) { .play-form { grid-template-columns: 1fr; } }
+.play code { white-space: nowrap; }
+.play .manual-code code { white-space: inherit; }

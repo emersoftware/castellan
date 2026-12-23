@@ -1,3 +1,4 @@
+import { arenaReplay, isArenaRequest, passToArena, saveArenaReplays } from "./arena";
 import { replayMeta } from "./social";
 import type { SeriesSummary } from "../packages/shared/src/protocol";
 import { publishedApi, publishedRoutes } from "../packages/shared/src/http";
@@ -11,10 +12,14 @@ const seriesPattern = new RegExp(`^${publishedRoutes.series}/([a-zA-Z0-9_-]+)(/r
 const chunksOf = (db: D1Database, id: string) => db.prepare("SELECT chunk FROM replay_chunks WHERE id = ? ORDER BY n").bind(id);
 const joined = (rows: D1Result) => (rows.results as { chunk: string }[]).map((r) => r.chunk).join("");
 
-/** The public Worker only reads D1. Publishing uses Wrangler on the host computer. */
-async function readAPI(path: string, db: D1Database): Promise<Response> {
+/**
+ * The catalogue is read only here: publishing uses Wrangler on the host computer. A replay it lacks may be a
+ * match that just ended on the arena.
+ */
+async function readAPI(path: string, env: Env): Promise<Response> {
+  const db = env.DB;
   if (path === publishedRoutes.replays || path === publishedRoutes.series) {
-    const query = `SELECT summary_json FROM ${path === publishedRoutes.replays ? "replays" : "series"} ORDER BY saved_at DESC, id`;
+    const query = `SELECT summary_json FROM ${path === publishedRoutes.replays ? "replays WHERE online = 0" : "series"} ORDER BY saved_at DESC, id`;
     const { results } = await db.prepare(query).all<{ summary_json: string }>();
     return new Response(`[${results.map((r) => r.summary_json).join(",")}]`, { headers: jsonHeaders });
   }
@@ -25,7 +30,9 @@ async function readAPI(path: string, db: D1Database): Promise<Response> {
       chunksOf(db, replay[1]),
     ]);
     const hash = (row.results[0] as { content_hash: string } | undefined)?.content_hash;
-    return hash && payload.results.length ? new Response(joined(payload), { headers: { ...jsonHeaders, etag: `"${hash}"` } }) : error("Replay not found", 404);
+    if (hash && payload.results.length) return new Response(joined(payload), { headers: { ...jsonHeaders, etag: `"${hash}"` } });
+    const played = await arenaReplay(env, replay[1]);
+    return played ? new Response(played.payload, { headers: jsonHeaders }) : error("Replay not found", 404);
   }
   const series = seriesPattern.exec(path);
   if (series) {
@@ -43,6 +50,7 @@ async function readAPI(path: string, db: D1Database): Promise<Response> {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (isArenaRequest(url.pathname)) return passToArena(request, env);
     const preview = /^\/og\/([a-zA-Z0-9_-]+)\.png$/.exec(url.pathname);
     if (preview && (request.method === "GET" || request.method === "HEAD")) {
       let results: { chunk: string }[];
@@ -87,7 +95,7 @@ export default {
       const bypass = request.headers.get("cache-control")?.includes("no-cache");
       let response = bypass ? undefined : await cache.match(key);
       if (!response) {
-        response = await readAPI(url.pathname, env.DB);
+        response = await readAPI(url.pathname, env);
         if (response.ok) {
           response.headers.set("cache-control", "public, max-age=0, s-maxage=60, must-revalidate");
           ctx.waitUntil(cache.put(key, response.clone()).catch(() => console.warn(JSON.stringify({ event: "cache_write_failed", path: url.pathname }))));
@@ -101,5 +109,9 @@ export default {
       console.error(JSON.stringify({ event: "catalog_read_failed", path: url.pathname }));
       return error("Catalogue temporarily unavailable", 503);
     }
+  },
+  /** Keeps the matches people played on the arena, also the ones nobody has opened. */
+  async scheduled(_event, env) {
+    await saveArenaReplays(env);
   },
 } satisfies ExportedHandler<Env>;

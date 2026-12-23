@@ -1,5 +1,7 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "noEmit": true },
-  "include": ["catalog.ts", "publish.ts", "verify.ts", "landing.ts", "landing-release.ts", "test"]
+  "include": ["catalog.ts", "publish.ts", "verify.ts", "landing.ts", "landing-release.ts", "test"],
+  // It runs the Worker, whose runtime types clash with Node's.
+  "exclude": ["test/arena.test.ts"]
 }

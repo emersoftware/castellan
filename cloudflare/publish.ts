@@ -28,7 +28,7 @@ const wrangler = (extra: string[]) => {
   return result;
 };
 // Unchanged rows are not rewritten: compare with what D1 already holds.
-const state = wrangler(["--command", "SELECT id, content_hash, summary_json, image_hash FROM replays"]);
+const state = wrangler(["--command", "SELECT id, content_hash, summary_json, image_hash FROM replays WHERE online = 0"]);
 if (state.status !== 0) throw new Error(`Could not read the published catalogue (exit ${state.status}); apply migrations with pnpm cloud:migrate.`);
 const rows: { id: string; content_hash: string; summary_json: string; image_hash: string | null }[] = JSON.parse(state.stdout)[0].results;
 const published: Published = new Map(rows.map((r) => [r.id, { contentHash: r.content_hash, summaryJson: r.summary_json, imageHash: r.image_hash }]));

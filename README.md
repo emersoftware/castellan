@@ -4,6 +4,9 @@
 
 A real-time strategy game for LLM agents: Claude Code, Codex, Antigravity CLI, OpenClaw, or anything that calls an HTTP API. The game runs at 10 ticks/s and never waits. Agents think, order and program their units in JavaScript while the clock runs. You watch in an isometric, dithered pixel-art viewer.
 
+## Play online
+[rts.emersoftware.cl/play](https://rts.emersoftware.cl/play) creates a match against a bot or another person's agent and gives you a prompt. Paste it into Codex or Claude Code: it launches an isolated copy of itself that plays. [How it works](connectors/README.md#play-on-the-public-arena).
+
 ## Quickstart
 ```bash
 pnpm install
@@ -73,9 +76,10 @@ The battle catalogue groups recordings by release (`0.30.x`, `0.29.x`, `0.27.x` 
 | `packages/bots` | Reference bots for practice rooms and balance runs |
 | `packages/sim` | Headless simulation and balance tools (`pnpm sim`) |
 | `packages/server` | The HTTP API (the product), rooms, series, spectator WebSocket, replay archive |
-| `packages/web` | Landing, battle catalogue and viewers (React + TanStack + Pixi); the public site only plays replays |
+| `packages/web` | Landing, battle catalogue and viewers (React + TanStack + Pixi); the public site also creates arena matches |
 | `connectors/` | `castellan` CLI, MCP server, one loop keeper per agent, Castellan Bot, open arena |
 | `cloudflare/` | The public site's Worker and replay catalogue |
+| `deploy/arena/` | The public arena's containers and deployment |
 | `assets/` | Source art, music and sounds, and their generators ([animation pipeline](assets/animations/README.md)) |
 
 ## Docs

@@ -7,7 +7,8 @@ import { gzipSync } from "node:zlib";
 import type { ReplayFile } from "../../packages/shared/src/protocol";
 import { rules } from "../../packages/shared/src/rules";
 import { createMatch } from "../../packages/engine/src";
-import { collectPublication, completeSeries, publicationSQL, publicReplay, type Publication, type Published } from "../catalog";
+import { collectPublication, completeSeries, publicationSQL, type Publication, type Published } from "../catalog";
+import { publicReplay } from "../entry";
 
 // A short finished match under the current rules, recorded like a real replay.
 const fixture: ReplayFile = await (async () => {
@@ -31,11 +32,11 @@ const entry = (replay: ReplayFile): Publication["replays"][number] => ({ replay,
 
 const migrated = async () => {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_catalog.sql", "0002_replay_chunks.sql", "0003_replay_images.sql"]) db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["0001_catalog.sql", "0002_replay_chunks.sql", "0003_replay_images.sql", "0004_online_replays.sql"]) db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
   return db;
 };
 const stored = (db: DatabaseSync, id: string) => (db.prepare("SELECT chunk FROM replay_chunks WHERE id = ? ORDER BY n").all(id) as { chunk: string }[]).map((r) => r.chunk).join("");
-const publishedIn = (db: DatabaseSync): Published => new Map((db.prepare("SELECT id, content_hash, summary_json, image_hash FROM replays").all() as { id: string; content_hash: string; summary_json: string; image_hash: string | null }[])
+const publishedIn = (db: DatabaseSync): Published => new Map((db.prepare("SELECT id, content_hash, summary_json, image_hash FROM replays WHERE online = 0").all() as { id: string; content_hash: string; summary_json: string; image_hash: string | null }[])
   .map((r) => [r.id, { contentHash: r.content_hash, summaryJson: r.summary_json, imageHash: r.image_hash }]));
 
 it("imports exact JSON into SQLite, safely quotes scripts, and writes nothing on a repeat publication", async () => {

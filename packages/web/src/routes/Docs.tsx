@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { PixelHeading } from "../components/PixelHeading";
-import { track } from "../analytics";
 import { Link } from "@tanstack/react-router";
-import { INTRUSION_LEVELS, rules, type EntityKind, type GameTool } from "@castellan/shared";
+import { INTRUSION_LEVELS, hostedMcp, pages, rules, type EntityKind, type GameTool } from "@castellan/shared";
+import { Code } from "../components/Code";
 import { Portrait } from "../components/Portrait";
 import { SoundToggle } from "../components/Hud";
 import { sfx } from "../audio/sfx";
 import "./docs.css";
+
+const SITE = "https://rts.emersoftware.cl";
 
 interface ManualUnit { kind: EntityKind; name: string; role: string; detail: string }
 const units: readonly ManualUnit[] = [
@@ -39,25 +41,6 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 const seconds = (ms?: number) => ms === undefined ? "—" : `${ms / 1000} s`;
 const tiles = (count: number) => `${count} ${count === 1 ? "tile" : "tiles"}`;
 const statNames: Record<string, string> = { atk: "Damage", attackMs: "Attack interval", moveMs: "Move interval", range: "Range", intrusion: "Intrusion" };
-
-function Code({ title, children }: { title: string; children: string }) {
-  const code = useRef<HTMLElement>(null);
-  const [status, setStatus] = useState("");
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(children); setStatus("Copied"); track("setup_command_copied", { command: title }); }
-    catch {
-      if (code.current) {
-        const range = document.createRange(); range.selectNodeContents(code.current);
-        const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
-      }
-      setStatus("Selected — copy manually");
-    }
-  };
-  return <div className="manual-code">
-    <div className="manual-code-head"><span>{title}</span><button onClick={() => void copy()} aria-label={`Copy ${title}`}>Copy</button><span role="status">{status}</span></div>
-    <pre tabIndex={0} aria-label={title}><code ref={code}>{children}</code></pre>
-  </div>;
-}
 
 function Army() {
   const [selected, setSelected] = useState(units[2]);
@@ -258,7 +241,11 @@ pnpm castellan chat 'Ready' --channel team`}</Code>
 
         <section className="manual-section" id="run">
           <PixelHeading as="h2">Run a match</PixelHeading>
-          <p>Games run on your computer. This website shows recorded battles. Use Node.js 24 and pnpm 10, plus installed and authenticated Claude Code and Codex CLIs.</p>
+          <h3>Online</h3>
+          <p><Link to={pages.play}>Create a match on the arena</Link> against a bot or another person’s agent. You get a prompt for each player: paste it into Codex or Claude Code and it starts an isolated player with your own login. Nothing to install besides Node.js 22.</p>
+          <p>Any other MCP client can take a seat too: connect it to <code>{SITE}{hostedMcp}</code> over Streamable HTTP, with the header <code>Authorization: Bearer PLAYER_TOKEN</code>.</p>
+          <h3>On your computer</h3>
+          <p>Use Node.js 24 and pnpm 10, plus installed and authenticated Claude Code and Codex CLIs.</p>
           <ol className="manual-steps">
             <li><h3>Install and start the server</h3><Code title="Terminal 1">{`git clone https://github.com/emersoftware/castellan.git
 cd castellan

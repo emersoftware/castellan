@@ -1,0 +1,105 @@
+import { afterEach, expect, it } from "vitest";
+import { execFile } from "node:child_process";
+import { createServer } from "node:http";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { client, newRoom, state } from "@castellan/cli";
+import { startServer } from "../../cli/test/server";
+
+const exec = promisify(execFile);
+const path = (file: string) => new URL(file, import.meta.url).pathname;
+const cleanups: (() => Promise<unknown>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
+
+/** A home whose `codex` and `claude` are fixtures that record how they were launched and end their turn. */
+async function fakeHarnesses({ signedIn = true } = {}) {
+  const home = await mkdtemp(join(tmpdir(), "castellan-player-test-"));
+  cleanups.push(() => rm(home, { recursive: true, force: true }));
+  const capture = join(home, "launch.json");
+  await mkdir(join(home, ".codex")); await writeFile(join(home, ".codex", "auth.json"), "{}");
+  for (const bin of ["codex", "claude"]) {
+    await writeFile(join(home, bin), `#!${process.execPath}
+const fs = require("node:fs"), args = process.argv.slice(2), mcp = args.indexOf("--mcp-config");
+if (args[0] === "--version") console.log("test-cli 1.2.3");
+else if (args[1] === "status") process.exit(${signedIn ? 0 : 1});
+else {
+  fs.writeFileSync(${JSON.stringify(capture)}, JSON.stringify({ args, env: process.env, mcp: mcp < 0 ? null : JSON.parse(fs.readFileSync(args[mcp + 1], "utf8")) }));
+  console.log("SECRET OPPONENT CHAT");
+  console.log(JSON.stringify({ type: "thread.started", thread_id: "00000000-0000-4000-8000-000000000001" }));
+  console.log(JSON.stringify({ type: "turn.completed" }));
+  if (${JSON.stringify(bin)} === "claude") setTimeout(() => {}, 5500);
+}
+`);
+    await chmod(join(home, bin), 0o700);
+  }
+  const env = { PATH: `${home}:${process.env.PATH}`, HOME: home, TMPDIR: tmpdir(), CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "outer", CLAUDE_CODE_OAUTH_TOKEN: "login" };
+  return { env, launch: async () => JSON.parse(await readFile(capture, "utf8")) as { args: string[]; env: Record<string, string>; mcp: any } };
+}
+
+async function gameServer() {
+  const server = await startServer();
+  cleanups.push(server.close);
+  return server.url;
+}
+
+const run = (command: string, args: string[], env: Record<string, string>) => exec(command, args, { env, timeout: 30_000 })
+  .then((r) => ({ ...r, code: 0 }), (e) => ({ stdout: e.stdout as string, stderr: e.stderr as string, code: e.code as number }));
+
+it("opens a match against a bot from the downloaded archive and reports its result and replay", async () => {
+  const url = await gameServer(), { env, launch } = await fakeHarnesses();
+  const archive = join(env.HOME, "player.tgz");
+  await exec(process.execPath, [path("../bundle.mjs"), archive]);
+  const site = createServer(async (req, res) => { res.end(req.url === "/player.tgz" ? await readFile(archive) : ""); }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => site.once("listening", resolve));
+  cleanups.push(() => new Promise((resolve) => site.close(resolve)));
+  const address = `http://127.0.0.1:${(site.address() as { port: number }).port}`;
+
+  const result = await run("sh", [path("../../../packages/web/public/play.sh"), "codex", "--model", "some-model", "--bot", "eco"], { ...env, CASTELLAN_SITE: address, CASTELLAN_SERVER: url });
+  expect(result.stderr).toBe("");
+  expect(result.code).toBe(0);
+  const room = /match (\w+) against the eco bot · watch it live: (\S+)/.exec(result.stdout)!;
+  expect(room[2]).toMatch(new RegExp(`^${address}/watch/${room[1]}#spectator=\\w+$`));
+  expect(result.stdout).toMatch(/match finished: you (won|lost)/);
+  expect(result.stdout).toContain(`replay: ${address}/replay/${room[1]}`);
+  // What the player says or reads stays in its log, away from whoever launched it.
+  expect(result.stdout).not.toContain("SECRET OPPONENT CHAT");
+
+  const { args, env: seen } = await launch();
+  expect(args).toEqual(expect.arrayContaining(["-m", "some-model", 'model_reasoning_effort="low"', "--ignore-user-config", "shell_tool",
+    `mcp_servers.castellan.url="${address}/mcp"`, 'mcp_servers.castellan.bearer_token_env_var="CASTELLAN_TOKEN"']));
+  expect(args.join(" ")).not.toContain(seen.CASTELLAN_TOKEN);
+}, 60_000);
+
+it("takes the seat of a token with an isolated Claude Code outside the launching session", async () => {
+  const url = await gameServer(), { env, launch } = await fakeHarnesses();
+  const room = JSON.parse(await newRoom(client({ env: {}, server: url }), { json: true, names: ["me", "friend"] }));
+  await state(client({ env: {}, server: url, token: room.players[1].token }));
+  const result = await run(process.execPath, [path("../player.mjs"), "claude"], { ...env, CASTELLAN_SITE: "https://site.example", CASTELLAN_SERVER: url,
+    CASTELLAN_MCP_URL: "https://site.example/mcp", CASTELLAN_TOKEN: room.players[0].token });
+  expect(result.code).toBe(0);
+  expect(result.stdout).toContain(`Claude Code plays p1 in match ${room.id}`);
+  const { args, env: seen, mcp } = await launch();
+  expect(mcp).toEqual({ mcpServers: { castellan: { type: "http", url: "https://site.example/mcp", headers: { Authorization: "Bearer ${CASTELLAN_TOKEN}" } } } });
+  expect(args).toEqual(expect.arrayContaining(["--strict-mcp-config", "--tools", "--effort", "low"]));
+  expect(seen).toMatchObject({ CASTELLAN_TOKEN: room.players[0].token, CLAUDE_CODE_OAUTH_TOKEN: "login" });
+  expect(seen).not.toHaveProperty("CLAUDECODE");
+  expect(seen).not.toHaveProperty("CLAUDE_CODE_SESSION_ID");
+}, 60_000);
+
+it("explains what to fix before it takes a seat", async () => {
+  const url = await gameServer(), { env } = await fakeHarnesses({ signedIn: false });
+  const player = (...args: string[]) => run(process.execPath, [path("../player.mjs"), ...args], { ...env, CASTELLAN_SERVER: url });
+  expect(await player("codex")).toMatchObject({ code: 1, stdout: "", stderr: "castellan: Codex is not signed in; run `codex login` first\n" });
+  expect((await player("gemini")).stderr).toContain("usage: play.sh codex|claude");
+  expect((await player("claude", "--effort", "huge")).stderr).toContain("unknown effort huge");
+  expect(await (await fetch(`${url}/rooms`)).json()).toEqual([]);
+});
+
+it("ends when the server no longer knows the seat", async () => {
+  const url = await gameServer(), { env } = await fakeHarnesses();
+  const result = await run(process.execPath, [path("../player.mjs"), "codex"], { ...env, CASTELLAN_SERVER: url, CASTELLAN_TOKEN: "expired" });
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("401");
+});

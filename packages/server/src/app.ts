@@ -12,6 +12,7 @@ import fastifyStatic from "@fastify/static";
 import { publishedApi, rules, type Ruleset } from "@castellan/shared";
 import { ReplayArchive } from "./archive";
 import { serverAnalytics, type AnalyticsOptions } from "./analytics";
+import type { HostingLimits } from "./hosting";
 import { Rooms } from "./rooms";
 import { SeriesStore } from "./series";
 import { lobbyRoutes } from "./routes/lobby";
@@ -31,11 +32,13 @@ export interface ServerOptions {
   /** Let POST /rooms play another version's stats (experiments only). */
   customStats?: boolean;
   analytics?: AnalyticsOptions;
+  /** For a server anyone can reach: how much each visitor may take. */
+  limits?: HostingLimits;
 }
 
 export async function buildServer(opts: ServerOptions): Promise<FastifyInstance> {
   const ruleset = opts.ruleset ?? rules;
-  const rooms = new Rooms();
+  const rooms = new Rooms(opts.limits);
   const archive = new ReplayArchive(opts.replayDir);
   await mkdir(opts.replayDir, { recursive: true });
   const series = new SeriesStore(join(opts.replayDir, "series"), (room) => rooms.add(room), (replay) => archive.save(replay));
@@ -45,7 +48,8 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
   // queries, headers or bodies, including when access logging is on.
   const app = Fastify({ logger: opts.accessLog ? { serializers: { req: (req) => ({ method: req.method, url: req.url?.split("?")[0] }) } } : false, bodyLimit: 64 * 1024 });
   await app.register(cors, { origin: true });
-  await app.register(websocket);
+  // Spectators only listen.
+  await app.register(websocket, { options: { maxPayload: 1024 } });
   const analytics = serverAnalytics(app, opts.analytics);
 
   await app.register(publicRoutes, { rooms, series, archive });

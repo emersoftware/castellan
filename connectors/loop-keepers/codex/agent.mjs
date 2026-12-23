@@ -2,14 +2,14 @@
 import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, rm, symlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectorVersion, launchConfiguration, reportConfiguration } from "../metadata.mjs";
 import { serverUrl } from "../game.mjs";
+import { codexMcpFlags } from "../mcp.mjs";
 import { MIN_INTERVAL_MS, promptOf } from "../turns.mjs";
 import { exitOf, playSeat } from "../decisions.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
 /** The Codex CLI to run: CASTELLAN_CODEX_BIN, else `codex` on PATH. */
 export const codexBin = (env = process.env) => env.CASTELLAN_CODEX_BIN || "codex";
 
@@ -31,11 +31,9 @@ export async function isolatedHome(root, env = process.env) {
   return { home, workspace };
 }
 
-function codexArgs({ workspace, session, args, prompt }) {
+function codexArgs({ workspace, session, args, prompt, env }) {
   return [...isolatedExec({ workspace, session }), "--json",
-    "-c", 'mcp_servers.castellan.command="node"', "-c", `mcp_servers.castellan.args=${JSON.stringify([resolve(here, "../../mcp/bin/castellan-mcp.mjs")])}`,
-    "-c", 'mcp_servers.castellan.env_vars=["CASTELLAN_SERVER","CASTELLAN_TOKEN"]',
-    "-c", "mcp_servers.castellan.tool_timeout_sec=60", "-c", 'mcp_servers.castellan.default_tools_approval_mode="approve"', ...args, prompt];
+    ...codexMcpFlags(env), ...args, prompt];
 }
 
 /** A turn that prints no JSON event for this long is stalled: game tools time out after 60 s, so a live
@@ -57,7 +55,7 @@ export async function play({ env = process.env, args = process.argv.slice(2), fe
     configuration.contextPolicy += `; stalled-turn-retry-after-${idleMs / 1000}s-silence`;
     await reportConfiguration(configuration, { env, fetchImpl });
     return await playSeat({ name: "codex", prompt, env, fetchImpl, minIntervalMs, pollMs, decide: async (turn, { session, signal }) => {
-      const child = spawnImpl(codexBin(env), codexArgs({ workspace, session, args, prompt: turn }), {
+      const child = spawnImpl(codexBin(env), codexArgs({ workspace, session, args, prompt: turn, env }), {
         cwd: workspace, env: { ...env, CASTELLAN_SERVER: serverUrl(env.CASTELLAN_SERVER), CODEX_HOME: home }, stdio: ["ignore", "pipe", "inherit"],
       });
       let thread = session, turnComplete = false;

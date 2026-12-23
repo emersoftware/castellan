@@ -63,6 +63,12 @@ it("explains denied live access without retrying or showing the prep countdown",
   expect(host.textContent).not.toContain("reconnecting");
 });
 
+it("says when a match takes no more spectators, without retrying", async () => {
+  await act(async () => socket.onclose!({ code: 4429 }));
+  expect(host.textContent).toContain("Every place is taken");
+  expect(host.textContent).not.toContain("reconnecting");
+});
+
 it("uses the host capability for both spectator endpoints", async () => {
   history.replaceState(null, "", "/watch/test#spectator=host-capability");
   expect(new URL(spectateUrl("test")).searchParams.get("spectator")).toBe("host-capability");

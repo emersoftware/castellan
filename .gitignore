@@ -37,3 +37,6 @@ connectors/*/evidence/
 # Rebuilt distribution data for the decorative hero.
 /packages/web/public/showcase/*/
 /packages/web/public/game-assets/hero-sprites/
+
+# The players play.sh downloads, bundled from connectors/loop-keepers by the web build.
+/packages/web/public/player.tgz

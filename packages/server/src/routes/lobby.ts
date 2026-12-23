@@ -6,7 +6,7 @@ import type { serverAnalytics } from "../analytics";
 import type { ReplayArchive } from "../archive";
 import { agentConfiguration } from "../experiment";
 import { Room, type RoomOptions } from "../room";
-import type { Rooms } from "../rooms";
+import type { RoomRefusal, Rooms } from "../rooms";
 import type { SeriesStore } from "../series";
 import { int } from "./query";
 
@@ -22,6 +22,14 @@ export interface LobbyOptions {
   customStats?: boolean;
 }
 
+const REFUSED: Record<RoomRefusal, string> = {
+  "server-full": "the arena is full; try again when a match ends",
+  "client-full": "you already have the most open matches one address may have; finish one first",
+};
+
+/** Behind Cloudflare the socket is the tunnel's; the visitor's address comes in its header. */
+const clientAddress = (req: FastifyRequest) => String(req.headers["cf-connecting-ip"] ?? req.ip);
+
 export const lobbyRoutes: FastifyPluginAsync<LobbyOptions> = async (app, { rooms, series, archive, analytics, ruleset, tickRate, prepMs, customStats }) => {
   const createRoom = async (req: FastifyRequest, reply: FastifyReply) => {
     const body = (req.body ?? {}) as {
@@ -31,6 +39,11 @@ export const lobbyRoutes: FastifyPluginAsync<LobbyOptions> = async (app, { rooms
     };
     // Experiments only (`customStats`): play today's engine with another version's stats.
     if (body.stats && !customStats) return reply.code(400).send({ error: "custom stats are disabled on this server" });
+    if (rooms.limits) {
+      const fixed = (["tickRate", "prepMs", "botLatencyMs"] as const).filter((key) => body[key] !== undefined);
+      if (fixed.length) return reply.code(400).send({ error: `this server fixes ${fixed.join(", ")}` });
+      if (body.players?.length && body.players.every((p) => p.bot)) return reply.code(400).send({ error: "at least one seat must be an agent's" });
+    }
     const map = MAPS[body.map ?? "open"];
     if (!map) return reply.code(400).send({ error: `unknown map ${body.map}; available: ${Object.keys(MAPS).join(", ")}` });
     if (body.mode !== undefined && !isRoomMode(body.mode)) return reply.code(400).send({ error: 'mode must be "teams" or "ffa"' });
@@ -74,8 +87,8 @@ export const lobbyRoutes: FastifyPluginAsync<LobbyOptions> = async (app, { rooms
       analytics.capture(req, "series_created", `series:${created.id}`, { ...properties, series_id: created.id });
       return created;
     }
-    const room = await Room.create({ ...config, onFinish: (replay) => archive.save(replay) });
-    rooms.add(room);
+    const room = await rooms.open(clientAddress(req), players.length, () => Room.create({ ...config, onFinish: (replay) => archive.save(replay) }));
+    if (typeof room === "string") return reply.code(room === "server-full" ? 503 : 429).send({ error: REFUSED[room] });
     analytics.capture(req, "match_created", `room:${room.id}`, { ...properties, room_id: room.id });
     return {
       ...room.summary(),

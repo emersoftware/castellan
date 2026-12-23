@@ -8,7 +8,7 @@
     "directory": "packages/web/dist-cloudflare",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/replay/*", "/og/*"]
+    "run_worker_first": ["/api/*", "/replay/*", "/og/*", "/arena/*", "/mcp"]
   },
   "d1_databases": [{
     "binding": "DB",
@@ -16,6 +16,16 @@
     "database_id": "232caa1f-5150-4b77-b7a3-bc726cedc6a3",
     "migrations_dir": "cloudflare/migrations"
   }],
+  // The arena's game server and MCP server, on a private host behind the castellan-arena tunnel (deploy/arena).
+  "vpc_services": [
+    { "binding": "ARENA", "service_id": "01a2a377-af72-7f81-a911-7ef4a4063790" },
+    { "binding": "ARENA_MCP", "service_id": "01a2a3ab-3b99-7993-95b4-b2a99a9a7946" }
+  ],
+  // Two players of one address poll and act well under this; the game server limits each seat by itself.
+  "ratelimits": [
+    { "name": "ARENA_REQUESTS", "namespace_id": "4400", "simple": { "limit": 1500, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "routes": [
     { "pattern": "rts.emersoftware.cl", "custom_domain": true }
   ],

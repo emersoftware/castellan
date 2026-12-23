@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PostHogProvider } from "@posthog/react";
 import { initAnalytics, trackError, trackPageview } from "./analytics";
-import { Outlet, RouterProvider, createRootRoute, createRoute, createRouter, lazyRouteComponent } from "@tanstack/react-router";
+import { Outlet, RouterProvider, createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { pages } from "@castellan/shared";
+import { api } from "./api";
 import "./styles.css";
 import { rasterDither, installTextures } from "./render/interfaceDither";
 import { DitherDefs } from "./components/DitherDefs";
@@ -29,6 +30,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: pages.home, component: Landing }),
   createRoute({ getParentRoute: () => rootRoute, path: pages.battles, component: Battles, validateSearch: battlesSearch }),
   createRoute({ getParentRoute: () => rootRoute, path: pages.docs, component: lazyRouteComponent(() => import("./routes/Docs"), "Docs") }),
+  createRoute({ getParentRoute: () => rootRoute, path: pages.play, component: lazyRouteComponent(() => import("./routes/Play"), "Play"),
+    beforeLoad: () => { if (!api.hostsMatches()) throw redirect({ to: pages.docs, hash: "run" }); } }),
   createRoute({ getParentRoute: () => rootRoute, path: pages.watch, component: Watch }),
   createRoute({ getParentRoute: () => rootRoute, path: pages.replay, component: Replay }),
   createRoute({ getParentRoute: () => rootRoute, path: pages.record, component: Record }),

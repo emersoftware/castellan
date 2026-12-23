@@ -32,7 +32,7 @@ const order = z.object({
 });
 
 /** Calls through this server declare the generic MCP connector unless CASTELLAN_CONNECTOR names the harness. */
-const connector: GenericConnector = "mcp";
+export const connector: GenericConnector = "mcp";
 
 export function createServer(c: castellan.Client = castellan.client({ connector })): McpServer {
   const server = new McpServer({ name: "castellan", version: "0.1.0" });

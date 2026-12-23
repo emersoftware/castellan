@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { mcpHttpServer } from "@castellan/mcp/http";
 import { chat, client, newRoom, state, wait } from "../src/index";
 import { startServer } from "./server";
 
@@ -100,5 +102,37 @@ describe("castellan-mcp", () => {
     expect(text(await mcp.callTool({ name: "script", arguments: { kind: "knight" } }))).toContain("// knight: default");
     const bad = await mcp.callTool({ name: "script", arguments: { kind: "knight", code: "self.hold(" } });
     expect(bad.isError).toBe(true);
+  });
+
+  it("serves each caller's own seat over HTTP, never the host's, and no sessions", async () => {
+    const room = JSON.parse(await newRoom(client({ server: srv.url }), { json: true, names: ["a", "b"] }));
+    const http = mcpHttpServer(srv.url).listen(0, "127.0.0.1");
+    await new Promise((resolve) => http.once("listening", resolve));
+    const url = new URL(`http://127.0.0.1:${(http.address() as { port: number }).port}/mcp`);
+    const connected = async (token?: string) => {
+      const c = new Client({ name: "http-test", version: "0" });
+      await c.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: token ? { authorization: `Bearer ${token}` } : {} } }));
+      return c;
+    };
+    // A visitor without a token must not play with the one this process holds.
+    process.env.CASTELLAN_TOKEN = room.players[0].token;
+    const clients: Client[] = [];
+    try {
+      for (const token of [room.players[0].token, room.players[1].token, undefined]) clients.push(await connected(token));
+      const [first, second, visitor] = await Promise.all(clients.map((c) => c.callTool({ name: "state", arguments: {} })));
+      expect(text(first)).toContain("you are p1");
+      expect(text(second)).toContain("you are p2");
+      expect(visitor.isError).toBe(true);
+      expect(text(visitor)).toContain("401");
+      expect((await clients[2].listTools()).tools).toHaveLength(7);
+      expect((await fetch(url)).status).toBe(405);
+      expect((await fetch(new URL("/health", url))).status).toBe(200);
+      const huge = await fetch(url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: `"${"x".repeat(200_000)}"` });
+      expect(huge.status).toBe(413);
+    } finally {
+      delete process.env.CASTELLAN_TOKEN;
+      await Promise.all(clients.map((c) => c.close()));
+      await new Promise((resolve) => http.close(resolve));
+    }
   });
 });

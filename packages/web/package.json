@@ -8,8 +8,9 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "assets:runtime": "node scripts/runtime-assets.mjs",
-    "predev": "pnpm assets:runtime && pnpm showcase:build",
-    "prebuild": "pnpm assets:runtime && pnpm showcase:build",
+    "predev": "pnpm assets:runtime && pnpm showcase:build && pnpm player:bundle",
+    "prebuild": "pnpm assets:runtime && pnpm showcase:build && pnpm player:bundle",
+    "player:bundle": "node ../../connectors/loop-keepers/bundle.mjs public/player.tgz",
     "showcase:build": "tsx scripts/build-showcase.ts"
   },
   "dependencies": {

@@ -4,8 +4,7 @@
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { ApiError } from "@castellan/cli";
 import { routes } from "@castellan/shared";
 import { seat } from "./game.mjs";
@@ -99,20 +98,6 @@ export async function reportActivity(state, { env = process.env, fetchImpl = fet
     await seat({ env, fetchImpl, redirect: "error" }).report(routes.agentStatus, { state, ...(retryAt ? { retryAt } : {}) });
   } catch { /* telemetry never stops a player */ }
 }
-
-async function main() {
-  const [connector, ...args] = process.argv.slice(2);
-  let prompt = "";
-  process.stdin.setEncoding("utf8");
-  for await (const part of process.stdin) prompt += part;
-  const binary = connector === "claude-code" ? "claude" : connector === "codex" ? "codex" : undefined;
-  const version = process.env.CASTELLAN_CONNECTOR_VERSION || await connectorVersion(binary);
-  await reportConfiguration(launchConfiguration({ connector, args, prompt, connectorVersion: version }));
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(() => {
-  console.error("castellan: experiment configuration was not recorded (metadata reporter failed).");
-});
 
 /** Records the experimental directive given to this player in its run directory, beside the run's metadata. */
 export async function recordDirective(root, metadata, env = process.env) {

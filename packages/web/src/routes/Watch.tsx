@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { pages, readMoment, type GameEvent, type Ruleset, type SpectatorMessage, type SpectatorView } from "@castellan/shared";
+import { SPECTATE_CLOSE, pages, readMoment, type GameEvent, type Ruleset, type SpectatorMessage, type SpectatorView } from "@castellan/shared";
 import { api, fmtTime, playerColors, spectateUrl } from "../api";
 import { GameCanvas } from "../components/GameCanvas";
 import { ViewerTop, DepositPanel, OutcomeBanner, SidePanel, SoundToggle, Tooltip, PlayerList, UnitPanel, notableEvents } from "../components/Hud";
@@ -34,7 +34,7 @@ export function WatchPlayer({ id, initialPlayer = null, syncUrl = false, series 
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(initialPlayer);
   const [playerEvents, setPlayerEvents] = useState<Record<string, GameEvent[]>>({});
   const [lost, setLost] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [denied, setDenied] = useState<keyof typeof DENIED | null>(null);
 
   useEffect(() => sfx.holdAmbient(), []);
   useEffect(() => sfx.holdMusic("battle"), []);
@@ -65,8 +65,9 @@ export function WatchPlayer({ id, initialPlayer = null, syncUrl = false, series 
       };
       ws.onclose = (event) => {
         if (closed) return;
-        if (event.code === 4404) { setArchived(true); return; }
-        if (event.code === 4403) { setDenied(true); return; }
+        if (event.code === SPECTATE_CLOSE.missing) { setArchived(true); return; }
+        if (event.code === SPECTATE_CLOSE.private) { setDenied("private"); return; }
+        if (event.code === SPECTATE_CLOSE.full) { setDenied("full"); return; }
         setLost(true);
         reconnect = setTimeout(connect, 1500);
       };
@@ -101,7 +102,7 @@ export function WatchPlayer({ id, initialPlayer = null, syncUrl = false, series 
   return (
     <div className="game viewer" onPointerDown={() => !sfx.muted && sfx.unlock()}>
       <div className="stage">
-        {denied && <div className="banner small"><div className="big">Private live match</div><div className="sub">Open the spectator link provided when the match was created, or watch the replay after it finishes.</div></div>}
+        {denied && <div className="banner small"><div className="big">{DENIED[denied].title}</div><div className="sub">{DENIED[denied].text}</div></div>}
         {ruleset && Object.keys(colors).length > 0 && <GameCanvas key={selectedPlayer ?? "all"} ruleset={ruleset} colors={colors} frame={display} tickMs={tickMs} onHover={setHover} selected={unit.selected} onSelect={unit.setSelected} sound={sfx.play} />}
         {unit.deposit ? <DepositPanel deposit={unit.deposit} onClose={() => unit.setSelected(null)} />
           : unit.last ? <UnitPanel entity={unit.entity} last={unit.last} script={unitScript} scriptRuntime={display?.players.find(p => p.id === unit.last?.owner)?.scriptRuntime} tickMs={tickMs} names={names} colors={colors} reactiveOrders={ruleset?.reactiveOrders} viewer={selectedPlayer} onClose={() => unit.setSelected(null)} />
@@ -121,7 +122,7 @@ export function WatchPlayer({ id, initialPlayer = null, syncUrl = false, series 
         </OutcomeBanner>}
       </div>
       <div className="controls">
-        <span className={`live${lost ? " lost" : ""}`}>{denied ? "private" : status === "running" ? "● live" : status}</span>
+        <span className={`live${lost ? " lost" : ""}`}>{denied ?? (status === "running" ? "● live" : status)}</span>
         {lost && <span className="reconnecting">reconnecting…</span>}
         <span className="time">{frame?.timeMs !== undefined && `${fmtTime(frame.timeMs)} / ${fmtTime(frame.matchMs)}`}</span>
         <span className="spacer" />
@@ -132,6 +133,12 @@ export function WatchPlayer({ id, initialPlayer = null, syncUrl = false, series 
     </div>
   );
 }
+
+/** Why the server does not show a live match, and what to do. */
+const DENIED = {
+  private: { title: "Private live match", text: "Open the spectator link provided when the match was created, or watch the replay after it finishes." },
+  full: { title: "Every place is taken", text: "This match has as many live spectators as it can take. Watch the replay after it finishes." },
+};
 
 /** Lines kept per perspective while watching. */
 const KEPT = 300;

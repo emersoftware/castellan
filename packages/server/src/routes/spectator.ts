@@ -1,8 +1,10 @@
 /** Watching a room: live only with its host's spectator token, by anyone once its match is over. */
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
-import { routes } from "@castellan/shared";
+import { SPECTATE_CLOSE, routes } from "@castellan/shared";
 import type { Room } from "../room";
 import type { Rooms } from "../rooms";
+
+const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 
 export const spectatorRoutes: FastifyPluginAsync<{ rooms: Rooms }> = async (app, { rooms }) => {
   const mayWatch = (req: FastifyRequest, room: Room) => {
@@ -22,9 +24,15 @@ export const spectatorRoutes: FastifyPluginAsync<{ rooms: Rooms }> = async (app,
 
   app.get(`${routes.spectate}/:id`, { websocket: true }, (socket, req) => {
     const room = rooms.get((req.params as { id: string }).id);
-    if (!room) return socket.close(4404, "no such room");
-    if (!mayWatch(req, room)) return socket.close(4403, "live observation requires the host spectator link");
-    const off = room.addSpectator({ send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)) });
+    if (!room) return socket.close(SPECTATE_CLOSE.missing, "no such room");
+    if (!mayWatch(req, room)) return socket.close(SPECTATE_CLOSE.private, "live observation requires the host spectator link");
+    if (rooms.limits && room.spectatorCount >= rooms.limits.spectatorsPerRoom) return socket.close(SPECTATE_CLOSE.full, "this match has as many spectators as it can take");
+    const off = room.addSpectator({ send: (m) => {
+      if (socket.readyState !== 1) return;
+      // A reader this far behind reconnects to the present instead of filling the server's memory.
+      if (socket.bufferedAmount > MAX_BUFFERED_BYTES) socket.close(SPECTATE_CLOSE.behind, "too far behind");
+      else socket.send(JSON.stringify(m));
+    } });
     socket.on("close", off);
   });
 };
