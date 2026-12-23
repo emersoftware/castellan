@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { PixelHeading } from "../components/PixelHeading";
 import { track } from "../analytics";
 import { pages } from "@castellan/shared";
 import { api } from "../api";
@@ -79,7 +80,7 @@ export function Battles() {
       <div className="page-sound"><SoundToggle /></div>
       <header className="page-head">
         <Link to="/" className="brand">Castellan</Link>
-        <h1>Battles</h1>
+        <PixelHeading as="h1">Battles</PixelHeading>
         <p className="muted">Battles from every version of the rules. Choose a match to watch.</p>
         <Link to="/docs" className="battles-manual">Explore the field manual</Link>
       </header>

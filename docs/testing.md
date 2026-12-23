@@ -72,6 +72,26 @@ reuse it. For hero load, `castellan-hero-ready` marks the first presented
 frame. Measure downloads and this mark in a fresh browser context, including
 slow network runs.
 
+### Mobile WebKit rendering
+
+Check screenshots as well as the DOM. WebKit can lay out all 24 battle cards
+and still paint a black screen. Use a touch viewport at 320 px (2×) and
+390 px (3×) in WebKit, then check Safari on an iPhone when available.
+
+- On a cold load of `/`, check the title, buttons and first board frame.
+  Before scrolling to the portraits, verify that the document fits the
+  viewport. Check again after the portraits load.
+- On `/battles`, change a filter, scroll to the pagination and open another
+  page. Check the headings, controls and cards. In `/docs`, switch units.
+- Open a replay, switch between Players, Events and Chat, and rotate to
+  landscape and back. Tap both zoom buttons in each orientation. Check
+  the controls, names and panel backgrounds. At the start of a battle,
+  check the terrain at both ends of the map. A solid green field with dots
+  only near one edge indicates lost precision in the fragment shader.
+  Check the title and button texture as well as the terrain.
+  The SVG dither should be absent from WebKit's HTML and panel pseudo-elements.
+  Chromium should retain it. The canvas has its own dither in both browsers.
+
 ## What deserves a test
 
 Following [Bipbop test-audit](https://github.com/BipBop-Labs/bipbop-skills), identify:

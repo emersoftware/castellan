@@ -1,11 +1,11 @@
-.page.battles { padding-top: 76px; filter: none; }
+.page.battles { padding-top: 76px; }
 .battles .page-sound { position: absolute; }
-.battles .page-head { text-align: left; margin-bottom: 32px; filter: url(#castellan-dither); will-change: transform; }
+.battles .page-head { text-align: left; margin-bottom: 32px; }
 .battles .page-head .brand { font-size: 17px; text-transform: none; }
 .battles .page-head h1 { font-size: 48px; margin: 18px 0 12px; letter-spacing: 0; }
 .battles .page-head p { line-height: 1.6; margin: 0 0 16px; }
 .battles-manual { font-size: 14px; text-decoration: underline; text-underline-offset: 5px; }
-.battles-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; filter: url(#castellan-dither); will-change: transform; }
+.battles-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .battles-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .battles-filters button { letter-spacing: 0; }
 .battles-filters button span { margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -13,11 +13,10 @@
 .battles-version { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--grey); margin-left: auto; }
 .battles-model { margin-left: 0; }
 .battles-model select { max-width: 16em; }
-.battles-version select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: 4px 8px; }
+.battles-version select { color-scheme: dark; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: 4px 8px; }
 .battle-version { color: var(--grey); }
 .battles .battle-list { gap: 0; }
-.battles .battle, .battles-empty, .battles .load-state { filter: url(#castellan-dither); will-change: transform; }
-.battles-pages { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 28px 0 8px; font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; filter: url(#castellan-dither); will-change: transform; }
+.battles-pages { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 28px 0 8px; font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; }
 .battles-pages .btn[aria-disabled="true"] { opacity: .35; }
 .battles-empty { padding: 24px 0 40px; }
 .battles-empty p { margin: 0 0 20px; }

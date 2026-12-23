@@ -6,6 +6,7 @@ import { initAnalytics, trackError, trackPageview } from "./analytics";
 import { Outlet, RouterProvider, createRootRoute, createRoute, createRouter, lazyRouteComponent } from "@tanstack/react-router";
 import { pages } from "@castellan/shared";
 import "./styles.css";
+import { rasterDither, installTextures } from "./render/interfaceDither";
 import { DitherDefs } from "./components/DitherDefs";
 import { Landing } from "./routes/Landing";
 import { Battles, battlesSearch } from "./routes/Battles";
@@ -14,10 +15,12 @@ import { Replay } from "./routes/Replay";
 import { Record } from "./routes/Record";
 import { SeriesWatch, SeriesReplay } from "./routes/Series";
 
+if (rasterDither) installTextures(document.documentElement);
+
 const rootRoute = createRootRoute({
   component: () => (
     <>
-      <DitherDefs />
+      {!rasterDither && <DitherDefs />}
       <Outlet />
     </>
   ),

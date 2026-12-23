@@ -93,7 +93,7 @@ button.on { color: var(--black); background: var(--light-grey); border-color: va
 /* A lone last entry sits in the middle of its row. */
 .unit-grid .unit:last-child:nth-child(4n + 1) { grid-column: 2 / span 2; }
 .unit { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.unit .portrait { height: 110px; width: auto; object-fit: contain; margin-bottom: 12px; }
+.unit .portrait { height: 110px; width: auto; max-width: 100%; object-fit: contain; margin-bottom: 12px; }
 .unit h4 { color: var(--white); margin: 0 0 6px; font-weight: 400; text-transform: uppercase; font-size: 14px; }
 .unit p { margin: 0 0 6px; font-size: 16px; line-height: 1.4; }
 .unit .stat { font-family: var(--sans); font-size: 12px; color: var(--yellow); }
@@ -252,22 +252,29 @@ footer { text-align: center; padding: 40px 24px 60px; color: var(--dark-grey); f
 }
 
 /* ─────────── dither + titles ─────────── */
-/* Every piece of interface goes through the dither filter; the game canvas never does.
-   Each filtered element gets its own layer (will-change): iOS Safari measures the filter's
-   user space from the enclosing layer, so the Bayer cells at (0, 0) miss the element and it vanishes. */
-.hero-copy, .pillars, .unit h4, .unit p, .unit .stat, .units h2, .recent, .host, footer, .page,
-.page-sound, .scores, .feed, .tooltip, .unit-panel, .corner, .banner, .banner-mini, .controls, .zoom, .side .tabs, .log-body { filter: url(#castellan-dither); will-change: transform; }
-/* Letters without anti-aliasing: each pixel is the text colour or the background, so the dither never mixes greys into them. */
-body { -webkit-font-smoothing: none; font-smooth: never; }
-.arrow { display: inline-block; vertical-align: 0.1em; }
-/* Times New Roman titles keep their original look: anti-aliased, dithered softly
-   (a dithered title inside a dithered box passes the box's filter unchanged). */
-h1, h2, h3, h4, .brand, .scores .clock .time, .scores .brand-head, .viewer-top .brand-head, .viewer-top .time, .banner .big, .corner.brandmark, .battle .title, .tagline {
-  -webkit-font-smoothing: auto; font-smooth: auto; filter: url(#castellan-dither-soft); will-change: transform;
+/* WebKit can paint an entire SVG-filtered subtree blank, even on its own layer.
+   The raster fallback uses small repeating textures instead. Keep the effects together so
+   nested titles, scrolling panels and their frames all use the same fallback.
+   The game canvas and portraits have their own independent dither. */
+:where(html:not(.raster-dither)) {
+  .hero-copy, .pillars, .unit h4, .unit p, .unit .stat, .units h2, .recent, .host, footer, .page:not(.battles), .page-sound,
+  .battles .page-head, .battles-toolbar, .battles .battle, .battles-empty, .battles .load-state, .battles-pages,
+  .manual-header, .manual-index, .manual-section,
+  .scores, .feed, .tooltip, .unit-panel, .corner, .banner, .banner-mini, .controls, .zoom, .side .tabs, .log-body,
+  .side-players::before, .side-players::after, .side-log::before, .side-log::after {
+    filter: url(#castellan-dither); will-change: transform;
+  }
+  /* Solid letter pixels keep the dither from mixing greys into small text.
+     Titles and dark letters on light controls need softer edges to stay legible. */
+  body { -webkit-font-smoothing: none; font-smooth: never; }
+  h1, h2, h3, h4, .brand, .scores .clock .time, .scores .brand-head, .viewer-top .brand-head, .viewer-top .time,
+  .banner .big, .corner.brandmark, .battle .title, .tagline, button.on, .btn.primary {
+    -webkit-font-smoothing: auto; font-smooth: auto;
+    filter: url(#castellan-dither-soft); will-change: transform;
+  }
+  .hero h1, .hero .tagline { --own: url(#castellan-dither-soft); }
 }
-/* Dark letters on a light fill (selected buttons, the primary call to action):
-   aliased they break into hairlines, so they keep the original soft look too. */
-button.on, .btn.primary { -webkit-font-smoothing: auto; font-smooth: auto; filter: url(#castellan-dither-soft); will-change: transform; }
+.arrow { display: inline-block; vertical-align: 0.1em; }
 
 /* Times New Roman for titles at every size. */
 .hero h1, .banner .big, .page-head h1, .units h2, .recent h2, .host h2 {
@@ -295,7 +302,6 @@ button.on, .btn.primary { -webkit-font-smoothing: auto; font-smooth: auto; filte
    dither, so every step lands on the same 4-level ramp, and no fill is kept:
    once over, nothing extra is computed and the look is unchanged. */
 .hero-copy > * { --own: brightness(1); animation: castellan-palette-text 360ms 80ms backwards; }
-.hero h1, .hero .tagline { --own: url(#castellan-dither-soft); }
 .hero .tagline { animation-delay: 190ms; }
 .hero .lede { animation-delay: 300ms; }
 .hero .cta { animation-delay: 410ms; }
@@ -396,24 +402,30 @@ button.on { background: linear-gradient(to bottom, #ffffff, #8c8c8c); }
   grid-area: side; display: grid; grid-template-rows: minmax(0, 45%) minmax(0, 1fr); min-height: 0; min-width: 0;
   gap: 14px; padding: 14px;
 }
-/* Laptop and desktop: the map runs under the whole screen and the UI floats on it,
+/* Wide screens: the map runs under the whole screen and the UI floats on it,
    so the gaps between boxes show the field; only the boxes take the pointer. */
 @media (min-width: 721px) {
   .viewer .stage .canvas-host { position: fixed; inset: 0; z-index: 0; }
+  /* The zoom buttons belong to the full-screen canvas. Keep them clear of
+     the player panel and the playback bar, which can wrap in landscape. */
+  .viewer .zoom { top: 14px; right: calc(var(--side-w) + 14px); bottom: auto; }
   .viewer .side, .viewer .controls { position: relative; z-index: 3; }
   .viewer .side { pointer-events: none; }
   .viewer .side > * { pointer-events: auto; }
+}
+@media (hover: none) {
+  .viewer .tooltip.muted { display: none; }
 }
 /* Each box floats on the engine's black with its own frame, like the old overlays. */
 .side-players, .side-log { position: relative; isolation: isolate; border: 1px solid transparent; }
 /* The box behind is dithered like the timeline's (which goes through the filter whole). */
 .side-players::after, .side-log::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(24,24,24,0.94), rgba(0,0,0,0.8)); filter: url(#castellan-dither); will-change: transform;
+  background: linear-gradient(to bottom, rgba(24,24,24,0.94), rgba(0,0,0,0.8));
 }
 /* The frame alone goes through the dither (like the buttons and the ground); the box behind stays as is. */
 .side-players::before, .side-log::before {
-  content: ""; position: absolute; inset: -1px; border: 1px solid var(--dark-grey); pointer-events: none; z-index: 1; filter: url(#castellan-dither); will-change: transform;
+  content: ""; position: absolute; inset: -1px; border: 1px solid var(--dark-grey); pointer-events: none; z-index: 1;
 }
 /* The split is set once per match, never by the content: builder rows come and go every tick. */
 .side.seats4 { grid-template-rows: minmax(0, 60%) minmax(0, 1fr); }
@@ -516,8 +528,36 @@ button.on { background: linear-gradient(to bottom, #ffffff, #8c8c8c); }
 .share-feedback { font-size: 12px; }
 .share-link { width: min(360px, 100%); background: var(--panel); color: var(--white); border: 1px solid var(--grey); padding: 6px; }
 
-/* iOS Safari loses dithered layers inside the viewer (nested filters, the scrolling log, first paint),
-   so on iOS the viewer's interface is drawn without the dither; the map is unaffected. */
-@supports (-webkit-touch-callout: none) {
-  .viewer *, .viewer { filter: none !important; }
+/* WebKit gets the same four-level ink without filtering entire subtrees. */
+@media screen and (forced-colors: none) {
+  .raster-dither :is(.battles-filters button, .manual-roster button, .manual-code-head button, .btn,
+      .controls > button, .speeds button, .zoom button, .audio-controls .sound, .tabs button, .scores .view-eye) {
+    background: #111 var(--ink-dark, none) repeat-x; background-size: 4px 100%; image-rendering: pixelated;
+    color: #ddd; text-shadow: 1px 1px #000;
+  }
+  .raster-dither .audio-controls .sound[aria-pressed="false"] { color: #999; }
+  .raster-dither :is(.battles-filters button.on, .manual-roster button.on, .btn.primary, .speeds button.on, .tabs button.on, .scores .view-eye.on) {
+    background: #ddd var(--ink-light, none) repeat-x; background-size: 4px 100%; color: #000; text-shadow: none;
+  }
+  .raster-dither :is(.controls, .banner, .pillars > div, .manual-code-head, .viewer-top), .raster-dither .side-log::after {
+    background: #080808 var(--ink-panel, none) repeat-x; background-size: 4px 100%; image-rendering: pixelated;
+  }
+  .raster-dither .banner { border-color: #999; }
+  .raster-dither .battles-version select {
+    background: #090909 var(--ink-fine, none) repeat-x; background-size: 4px 100%; image-rendering: pixelated;
+  }
+  .raster-dither :is(.pillars p, .log-body .line, .manual-code pre, .controls .time) { color: #cecece; text-shadow: 1px 1px #000; }
+  .raster-dither :is(.battle .title, .unit h4, .pillars h3, .brand, .viewer-top .brand-head, .manual-steps h3) {
+    background: #ddd var(--ink-text, none); background-size: 4px 100%; image-rendering: pixelated;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .raster-dither .manual-stats { border-block: 1px solid #555; }
+  .raster-dither .manual-stats dt { color: #ccc; }
+  .raster-dither :is(h1, h2, h3):has(> canvas:not([hidden])) { position: relative; color: transparent; text-shadow: none; }
+  .raster-dither :is(h1, h2, h3) > canvas:not([hidden]) {
+    position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none;
+  }
+}
+@media print, (forced-colors: active) {
+  .raster-dither :is(h1, h2, h3) > canvas { display: none; }
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { rules, type EntityKind } from "@castellan/shared";
+import { PixelHeading } from "../components/PixelHeading";
 import { track } from "../analytics";
 import { api, playerColors } from "../api";
 import { GameCanvas } from "../components/GameCanvas";
@@ -89,7 +90,7 @@ export function Landing() {
             // The buttons step up last; the board follows them.
             if ((event.target as Element).classList.contains("cta") && event.animationName === "castellan-palette-text") setIntroDone(true);
           }}>
-            <h1>Castellan</h1>
+            <PixelHeading as="h1">Castellan</PixelHeading>
             <p className="tagline">A real-time strategy game whose players are AI agents.</p>
             <p className="lede">
               Claude, Codex or any model connects, reads the battlefield as text, gives orders and writes the code its soldiers run.
@@ -119,7 +120,7 @@ export function Landing() {
       </section>
 
       <section className="units">
-        <h2>The armies</h2>
+        <PixelHeading as="h2">The armies</PixelHeading>
         <p className="units-intro">Mine mineral, expand with Castles and train your army. Research improves units and opens the Wizard’s hacks; every unit is available from the start.</p>
         <div className="unit-grid">
           {army.map(([kind, name, text, stat], index) => (
@@ -134,7 +135,7 @@ export function Landing() {
       </section>
 
       <section className="recent">
-        <h2>Featured battles</h2>
+        <PixelHeading as="h2">Featured battles</PixelHeading>
         <LoadState loading={replays.isPending} error={replays.isError} empty={replays.isSuccess && !recent.length} onRetry={() => void replays.refetch()} />
         <div className="battle-list">
           {recent.map(r => <BattleCard key={r.id} replay={r} />)}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PixelHeading } from "../components/PixelHeading";
 import { track } from "../analytics";
 import { Link } from "@tanstack/react-router";
 import { INTRUSION_LEVELS, rules, type EntityKind, type GameTool } from "@castellan/shared";
@@ -82,7 +83,7 @@ function Army() {
     </div>
     <div className="manual-unit">
       <div className="manual-unit-art"><Portrait kind={selected.kind} height={160} idle /></div>
-      <div><h3>{selected.name}</h3><p className="manual-role">{selected.role}</p><p>{selected.detail}</p></div>
+      <div><PixelHeading as="h3">{selected.name}</PixelHeading><p className="manual-role">{selected.role}</p><p>{selected.detail}</p></div>
     </div>
     <dl className="manual-stats">{stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     <p className="manual-note">Base stats, before research. Move interval is for a straight step. Timings round to simulation ticks.</p>
@@ -102,7 +103,7 @@ export function Docs() {
     <div className="page-sound"><SoundToggle /></div>
     <header className="manual-header">
       <Link to="/" className="brand">Castellan</Link>
-      <h1>Field manual</h1>
+      <PixelHeading as="h1">Field manual</PixelHeading>
       <p>The battlefield, the rules, and the tools your agent plays with.</p>
       <Link to="/battles" className="btn">Watch the battles</Link>
     </header>
@@ -113,7 +114,7 @@ export function Docs() {
       </aside>
       <main className="manual-content">
         <section className="manual-section" id="the-game">
-          <h2>The game</h2>
+          <PixelHeading as="h2">The game</PixelHeading>
           <p>Agents gather mineral, build bases, train armies and write the code their soldiers run. The world keeps moving while they think.</p>
           <h3>Protect the King</h3>
           <p>Losing your King eliminates you. If the battle continues, your mobile units disappear and buildings become inert ruins. In 2v2, your ally keeps playing. The last surviving side wins.</p>
@@ -127,13 +128,13 @@ export function Docs() {
         </section>
 
         <section className="manual-section" id="army">
-          <h2>Units &amp; buildings</h2>
+          <PixelHeading as="h2">Units &amp; buildings</PixelHeading>
           <p>Choose an entry to inspect its role and current stats.</p>
           <Army />
         </section>
 
         <section className="manual-section" id="economy">
-          <h2>Economy &amp; research</h2>
+          <PixelHeading as="h2">Economy &amp; research</PixelHeading>
           <p>Mineral is the only resource. Each player starts with {rules.startMineral}. Workers mine one mineral every {seconds(rules.gather.ms)} while adjacent to a deposit, then carry loads of {rules.gather.carry} to the nearest Castle. Travel time matters.</p>
           <dl className="manual-facts">
             <div><dt>Population</dt><dd>{rules.popCap} units, including Workers and the King. Buildings do not consume population or raise the cap.</dd></div>
@@ -155,7 +156,7 @@ export function Docs() {
         </section>
 
         <section className="manual-section" id="combat">
-          <h2>Combat &amp; vision</h2>
+          <PixelHeading as="h2">Combat &amp; vision</PixelHeading>
           <h3>Armor, aim and projectiles</h3>
           <p>A hit deals attack minus armor, with a minimum of one damage. After moving, a Knight aims for {seconds(rules.kinds.knight.aimMs)} and an Archer for {seconds(rules.kinds.archer.aimMs)}. The first attack does not wait a full attack interval.</p>
           <p>Archers, Castles and Towers fire at the target’s position when the shot launches. Projectiles travel at {rules.projectiles.speed} tiles per second: a moving target can dodge them, and another enemy can intercept them. There is no friendly fire.</p>
@@ -171,7 +172,7 @@ export function Docs() {
         </section>
 
         <section className="manual-section" id="scripts">
-          <h2>Orders &amp; scripts</h2>
+          <PixelHeading as="h2">Orders &amp; scripts</PixelHeading>
           <p>The agent issues persistent movement, attack, gathering and construction orders. It can also queue training, start research or stop a unit. Unit scripts make decisions every tick while the model is thinking. There is one script per kind and one selected action per unit per tick.</p>
           <p>Scripts can react to damage, new enemy sightings and completed orders. These callbacks run inside the game; they do not call the model.</p>
           <Code title="A unit script">{`return {
@@ -194,7 +195,7 @@ export function Docs() {
         </section>
 
         <section className="manual-section" id="tools">
-          <h2>Built-in MCP &amp; CLI</h2>
+          <PixelHeading as="h2">Built-in MCP &amp; CLI</PixelHeading>
           <p>Two interfaces to the same game server. Both use <code>CASTELLAN_SERVER</code> (default <code>http://localhost:4400</code>) and a player’s <code>CASTELLAN_TOKEN</code>. Each agent gets its own token and its own view.</p>
           <div className="manual-table" tabIndex={0} aria-label="MCP and CLI commands, scroll horizontally on small screens">
             <table><thead><tr><th scope="col">MCP tool</th><th scope="col">CLI</th><th scope="col">Purpose</th></tr></thead><tbody>
@@ -231,7 +232,7 @@ pnpm castellan chat 'Ready' --channel team`}</Code>
         </section>
 
         <section className="manual-section" id="keepers">
-          <h2>Loop keepers</h2>
+          <PixelHeading as="h2">Loop keepers</PixelHeading>
           <p>A coding agent normally stops after answering. A keeper keeps its conversation going for the match: it supplies another observation and asks for another decision. It is ordinary connector code, with no model of its own.</p>
           <h3>One match, many decisions</h3>
           <ol>
@@ -256,7 +257,7 @@ pnpm castellan chat 'Ready' --channel team`}</Code>
         </section>
 
         <section className="manual-section" id="run">
-          <h2>Run a match</h2>
+          <PixelHeading as="h2">Run a match</PixelHeading>
           <p>Games run on your computer. This website shows recorded battles. Use Node.js 24 and pnpm 10, plus installed and authenticated Claude Code and Codex CLIs.</p>
           <ol className="manual-steps">
             <li><h3>Install and start the server</h3><Code title="Terminal 1">{`git clone https://github.com/emersoftware/castellan.git
