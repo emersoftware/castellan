@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { effortText, NEUTRAL_OWNER, NEUTRAL_OWNER_NAME } from "@castellan/shared";
+import { effortText, NEUTRAL_OWNER, NEUTRAL_OWNER_NAME, type PublicAgent } from "@castellan/shared";
 
 /** An agent wherever it is named: name and id in its player's colour, "Opus (p1)", so chat mentions of p1 read clearly. */
 export function Agent({ id, name, color, effort }: { id: string; name?: string; color?: number; effort?: string | null }) {
@@ -16,3 +16,18 @@ export function Agents({ ids, names, colors, sep = " & " }: { ids: string[]; nam
 
 /** Plain text form, for titles and tooltips. */
 export const agentText = (id: string, name?: string) => id === NEUTRAL_OWNER ? NEUTRAL_OWNER_NAME : `${name ?? id} (${id})`;
+
+/** How the connectors and providers the keepers declare are called; any other shows as declared. */
+const DECLARED_NAMES: Record<string, string> = {
+  codex: "Codex", "claude-code": "Claude Code", cursor: "Cursor", opencode: "OpenCode", "deepseek-harness": "DeepSeek Harness", "minimax-code": "MiniMax Code",
+  antigravity: "Antigravity", jev: "JEV", mcp: "MCP client", cli: "Castellan CLI",
+  openai: "OpenAI", anthropic: "Anthropic", openrouter: "OpenRouter", google: "Google", "google-vertex": "Google Vertex", "amazon-bedrock": "Amazon Bedrock",
+  deepseek: "DeepSeek", minimax: "MiniMax",
+};
+const declaredName = (value: string) => Object.hasOwn(DECLARED_NAMES, value) ? DECLARED_NAMES[value] : value;
+
+/** Who played a seat: "claude-opus-5-6 · Low effort · Claude Code 2.1.357 · Anthropic". Null when the recording says nothing of it, or for a scripted bot. */
+export function agentSetup({ model, provider, effort, harness, harnessVersion }: Partial<PublicAgent>): string | null {
+  if (harness === "reference-bot" || !(model || provider || effort || harness)) return null;
+  return [model ?? "Model not recorded", effortText(effort), harness && [declaredName(harness), harnessVersion].filter(Boolean).join(" "), provider && declaredName(provider)].filter(Boolean).join(" · ");
+}

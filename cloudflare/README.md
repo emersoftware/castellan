@@ -81,7 +81,9 @@ or `REPLAY_DIR`); `cloudflare/titles.json` holds editorial titles. A battle is d
 when its match ended. The importer skips built-in bots (also by their bare names)
 and `demo:*` recordings. It rebuilds a series only from all 3 finished portable
 replays, never from private checkpoint files, because those contain tokens.
-Published replays include their recorded chat and scripts, like the local viewer.
+Published replays include their recorded chat and scripts, like the local viewer, and who
+played each seat: model, provider, effort, harness and version. The rest of the experiment
+manifest (prompt hash, policies, call timings) stays in the original recording.
 
 Editorial titles live in `cloudflare/titles.json`, keyed by replay or series ID.
 They override bundled titles and survive repeat publication. A new recording

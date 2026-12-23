@@ -38,7 +38,7 @@ export function client(opts: ClientOptions = {}) {
   async function request<T = unknown>(method: string, path: string, body?: unknown, { signal }: CallOptions = {}): Promise<T> {
     const headers: Record<string, string> = declare ? agentHeader({
       connector: env.CASTELLAN_CONNECTOR ?? opts.connector ?? undeclared, model: env.CASTELLAN_MODEL ?? null,
-      effort: env.CASTELLAN_EFFORT ?? null, connectorVersion: env.CASTELLAN_CONNECTOR_VERSION ?? null,
+      effort: env.CASTELLAN_EFFORT ?? null, provider: env.CASTELLAN_PROVIDER ?? null, connectorVersion: env.CASTELLAN_CONNECTOR_VERSION ?? null,
       promptSha256: env.CASTELLAN_PROMPT_SHA256 ?? null, memoryPolicy: env.CASTELLAN_MEMORY_POLICY ?? null,
       contextPolicy: env.CASTELLAN_CONTEXT_POLICY ?? null,
     }) : {};

@@ -416,7 +416,7 @@ export interface ReplayFile {
   seed: number;
   tickRate: number;
   /** In engine order; `side` is the seat (map corner) each one started on. */
-  players: { id: PlayerId; name: string; side?: number; team?: number }[];
+  players: ({ id: PlayerId; name: string; side?: number; team?: number } & Partial<PublicAgent>)[];
   /** Orders in the tick they were applied, in application order per player. */
   orders: { tick: number; player: PlayerId; order: Order }[];
   /** State hash every 100 ticks, to detect desyncs. */
@@ -464,12 +464,27 @@ export interface PlayerTiming {
 /** Declared by the harness, never inferred from a display name. No credentials or raw prompts. */
 export interface AgentConfiguration {
   model: string | null;
+  /** Who serves the model, such as "openai" or "openrouter"; recordings before 2026-12-23 lack it. */
+  provider?: string | null;
   effort: string | null;
   connector: string | null;
   connectorVersion: string | null;
   promptSha256: string | null;
   memoryPolicy: string | null;
   contextPolicy: string | null;
+}
+
+/**
+ * What a published recording says of who played a seat, all of it declared by its harness, never read from the
+ * display name; null means unknown. Published copies carry it in `players`, because the manifest stays private.
+ */
+export interface PublicAgent {
+  model: string | null;
+  provider: string | null;
+  /** Reasoning effort; also one a replay migration read from the name. */
+  effort: import("./replayMetadata.ts").Effort | null;
+  harness: string | null;
+  harnessVersion: string | null;
 }
 
 export interface ExperimentManifest {

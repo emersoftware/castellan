@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { agentSetup } from "../src/components/Agent";
 import { EventFeed, PlayerList, Tooltip } from "../src/components/Hud";
 import type { SpectatorView } from "@castellan/shared";
 import { rules, type GameEvent } from "@castellan/shared";
@@ -12,6 +13,14 @@ vi.mock("../src/audio/sfx", () => ({ sfx: { muted: true } }));
 let root: Root | undefined;
 let host: HTMLDivElement;
 afterEach(async () => { if (root) await act(async () => root!.unmount()); host?.remove(); vi.unstubAllGlobals(); });
+
+it("says who played a seat with what its harness declared, and nothing for a scripted bot", () => {
+  expect(agentSetup({ model: "claude-opus-5-6", effort: "low", harness: "claude-code", harnessVersion: "2.1.357", provider: "anthropic" }))
+    .toBe("claude-opus-5-6 · Low effort · Claude Code 2.1.357 · Anthropic");
+  expect(agentSetup({ model: null, effort: null, harness: "someone's own", harnessVersion: null, provider: null })).toBe("Model not recorded · Effort not recorded · someone's own");
+  expect(agentSetup({})).toBeNull();
+  expect(agentSetup({ model: "bot:rush", harness: "reference-bot" })).toBeNull();
+});
 
 it("shows completed upgrades but not work in progress, effective stats and replay events", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

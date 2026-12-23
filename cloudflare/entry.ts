@@ -34,13 +34,13 @@ export function publicReplay(value: ReplayFile): ReplayFile {
     || !Number.isFinite(value.tickRate) || value.tickRate <= 0) throw new Error(`Invalid finished replay: ${value.id ?? "unknown"}`);
   return {
     format: 1, id: value.id, createdAt: value.createdAt, ruleset: value.ruleset, seed: value.seed,
-    tickRate: value.tickRate, players: value.players.map(({ id, name, side, team }) => ({ id, name, side, team })),
+    tickRate: value.tickRate, players: replayPlayerSummaries(value),
     orders: value.orders, hashes: value.hashes, finalTick: value.finalTick, outcome: value.outcome,
     ...(value.timing ? { timing: value.timing } : {}), ...(value.chat !== undefined ? { chat: value.chat } : {}),
     ...(value.series ? { series: { id: value.series.id, gameNumber: value.series.gameNumber, totalGames: 3 } } : {}),
     // A rewritten recording names the original it came from and which efforts were read from player names.
     ...(value.migrated ? { migrated: value.migrated } : {}),
-    // The viewer needs recorded sandbox interruptions to re-simulate the match; nothing else of the manifest is public.
+    // The viewer needs recorded sandbox interruptions to re-simulate the match; beside the players' agents, nothing else of the manifest is public.
     ...(value.experiment?.operationalFailures?.length ? { experiment: { operationalFailures: value.experiment.operationalFailures } as ReplayFile["experiment"] } : {}),
   };
 }

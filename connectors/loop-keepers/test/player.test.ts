@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { client, newRoom, state } from "@castellan/cli";
+import { replayPlayerSummaries, type ReplayFile } from "@castellan/shared";
 import { startServer } from "../../cli/test/server";
 
 const exec = promisify(execFile);
@@ -31,8 +32,18 @@ else (async () => {
     gameState: setting("command") && await gameState(setting("command"), setting("args")) }));
   console.log("SECRET OPPONENT CHAT");
   console.log(JSON.stringify({ type: "thread.started", thread_id: "00000000-0000-4000-8000-000000000001" }));
-  console.log(JSON.stringify({ type: "turn.completed" }));
-  if (${JSON.stringify(bin)} === "claude") setTimeout(() => {}, 5500);
+  setTimeout(() => console.log(JSON.stringify({ type: "turn.completed" })), 200);
+  // Each harness records the model that plays where the real one does.
+  if (${JSON.stringify(bin)} === "claude") {
+    const transcript = require("node:path").join(process.cwd(), "transcript.jsonl"), hook = JSON.parse(fs.readFileSync(args[args.indexOf("--settings") + 1], "utf8")).hooks.Stop[0].hooks[0].command;
+    fs.writeFileSync(transcript, ["claude-served", "<synthetic>"].map(model => JSON.stringify({ type: "assistant", message: { model } }) + "\\n").join(""));
+    require("node:child_process").spawnSync("sh", ["-c", hook], { input: JSON.stringify({ transcript_path: transcript }), stdio: ["pipe", "ignore", "inherit"] });
+    setTimeout(() => {}, 5500);
+  } else {
+    const sessions = require("node:path").join(process.env.CODEX_HOME, "sessions/2026");
+    fs.mkdirSync(sessions, { recursive: true });
+    fs.writeFileSync(sessions + "/rollout-1-00000000-0000-4000-8000-000000000001.jsonl", JSON.stringify({ type: "turn_context", payload: { model: "codex-served", effort: "low" } }) + "\\n");
+  }
 })();
 /** Calls the configured MCP server's \`state\` tool, as the harness would. */
 function gameState(command, args) {
@@ -59,6 +70,9 @@ async function gameServer() {
   return server.url;
 }
 
+/** Who played each seat, as a finished match's replay tells it. */
+const playedBy = async (url: string, id: string) => replayPlayerSummaries(await (await fetch(`${url}/replays/${id}`)).json() as ReplayFile);
+
 const run = (command: string, args: string[], env: Record<string, string>) => exec(command, args, { env, timeout: 30_000 })
   .then((r) => ({ ...r, code: 0 }), (e) => ({ stdout: e.stdout as string, stderr: e.stderr as string, code: e.code as number }));
 
@@ -78,6 +92,7 @@ it("opens a match against a bot from the downloaded archive and reports its resu
   expect(room[2]).toMatch(new RegExp(`^${address}/watch/${room[1]}#spectator=\\w+$`));
   expect(result.stdout).toMatch(/match finished: you (won|lost)/);
   expect(result.stdout).toContain(`replay: ${address}/replay/${room[1]}`);
+  expect((await playedBy(url, room[1]))[0]).toMatchObject({ model: "codex-served", provider: "openai", effort: "low", harness: "codex", harnessVersion: "1.2.3" });
   // What the player says or reads stays in its log, away from whoever launched it.
   expect(result.stdout).not.toContain("SECRET OPPONENT CHAT");
 
@@ -98,6 +113,7 @@ it("takes the seat of a token with an isolated Claude Code outside the launching
     CASTELLAN_TOKEN: room.players[0].token });
   expect(result.code).toBe(0);
   expect(result.stdout).toContain(`Claude Code plays p1 in match ${room.id}`);
+  expect((await playedBy(url, room.id))[0]).toMatchObject({ model: "claude-served", provider: "anthropic", effort: "low", harness: "claude-code", harnessVersion: "1.2.3" });
   const { args, env: seen, mcp } = await launch();
   expect(mcp).toEqual({ mcpServers: { castellan: { command: "node", args: [path("../../mcp/bin/castellan-mcp.mjs")],
     env: { CASTELLAN_SERVER: "${CASTELLAN_SERVER:-http://localhost:4400}", CASTELLAN_TOKEN: "${CASTELLAN_TOKEN}" } } } });

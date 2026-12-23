@@ -444,6 +444,8 @@ button.on { background: linear-gradient(to bottom, #ffffff, #8c8c8c); }
 .scores .who .player-perspective { letter-spacing: normal; }
 .log-body .mention, .feed .mention { font-style: normal; font-weight: 400; }
 .side .scores tr.timing td { white-space: normal; }
+/* Who plays the seat: fixed for the whole match, so it may take two lines. */
+.scores tr.setup td { white-space: normal; text-align: left; font-size: 11px; line-height: 15px; color: var(--grey); padding-bottom: 4px; }
 /* One line even before the first upgrade, clipped if long: the list never resizes. */
 .scores tr.upgrades td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 14px; height: 18px; }
 .side .scores tr.upgrades td { white-space: nowrap; }

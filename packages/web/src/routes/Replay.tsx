@@ -3,10 +3,11 @@ import { track, trackError } from "../analytics";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { MomentChange, SoundName } from "@castellan/shared";
-import { pagePath, pages, readMoment, writeMoment } from "@castellan/shared";
+import { pagePath, pages, readMoment, replayPlayerSummaries, writeMoment } from "@castellan/shared";
 import { api, playerColors, fmtTime } from "../api";
 import { playerPerspective } from "../perspective";
 import { sfx } from "../audio/sfx";
+import { agentSetup } from "../components/Agent";
 import { GameCanvas } from "../components/GameCanvas";
 import { ViewerTop, DepositPanel, OutcomeBanner, SidePanel, SoundToggle, Tooltip, PlayerList, UnitPanel } from "../components/Hud";
 import { Timeline, marksOf } from "../components/Timeline";
@@ -149,6 +150,7 @@ export function ReplayPlayer({ id, onEnded, initialPlaying = true, series }: {
     [shownUnit?.owner, shownUnit?.kind, scripts, ruleset, frame?.tick, index, loaded]);
   const total = replay.data ? replay.data.finalTick + 1 : 0;
   const names = useMemo(() => Object.fromEntries((replay.data?.players ?? []).map((p) => [p.id, p.name])), [replay.data]);
+  const setups = useMemo(() => replay.data && Object.fromEntries(replayPlayerSummaries(replay.data).map((p) => [p.id, agentSetup(p)])), [replay.data]);
   const colors = useMemo(() => playerColors(replay.data?.players ?? []), [replay.data]);
   const allEvents = useEventIndex(frames, loaded, selectedPlayer);
   const events = useMemo(() => upTo(allEvents, frame?.tick ?? index), [allEvents, frame, index]);
@@ -162,7 +164,7 @@ export function ReplayPlayer({ id, onEnded, initialPlaying = true, series }: {
     return () => clearTimeout(timer);
   }, [playing, atEnd, onEnded]);
 
-  const players = display && <PlayerList selectedPlayer={selectedPlayer} onSelectPlayer={(player) => { setSelectedPlayer(player); setHover(null); track("replay_perspective_changed", { replay_id: id, perspective: player ?? "all" }); }} onSelectUnit={unit.setSelected} colors={colors} view={display} names={names} subtitle={series} />;
+  const players = display && <PlayerList selectedPlayer={selectedPlayer} onSelectPlayer={(player) => { setSelectedPlayer(player); setHover(null); track("replay_perspective_changed", { replay_id: id, perspective: player ?? "all" }); }} onSelectUnit={unit.setSelected} colors={colors} view={display} names={names} setups={setups} subtitle={series} />;
 
   if (replay.isError || error) return <div className="page load-state" role="alert">
     <h1>Couldn’t load this battle</h1>

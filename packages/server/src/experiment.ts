@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { AGENT_ACTIVITY_STATES, isGenericConnector, type AgentActivity, type AgentConfiguration, type ExperimentManifest, type PlayerId, type PlayerTiming, type Ruleset } from "@castellan/shared";
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
-const unknownAgent = (): AgentConfiguration => ({ model: null, effort: null, connector: null,
+const unknownAgent = (): AgentConfiguration => ({ model: null, provider: null, effort: null, connector: null,
   connectorVersion: null, promptSha256: null, memoryPolicy: null, contextPolicy: null });
 
 /** Strict allow-list: accidentally passing an environment/config object must never record secrets. */

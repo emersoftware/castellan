@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { ReplayFile } from "../../packages/shared/src/protocol";
+import { replayPlayerSummaries } from "../../packages/shared/src/replayMetadata";
 import { rules } from "../../packages/shared/src/rules";
 import { createMatch } from "../../packages/engine/src";
 import { collectPublication, completeSeries, publicationSQL, type Publication, type Published } from "../catalog";
@@ -151,7 +152,7 @@ it.each([["low", "low"], ["PRIVATE-INVALID-EFFORT", null]])("reads fresh payload
   await writeFile(join(root, "cloudflare/titles.json"), JSON.stringify({ replays: { [fixture.id]: "The comeback" }, series: {} }));
   const fresh = { ...structuredClone(fixture), token: "PRIVATE-TOP-LEVEL", players: fixture.players.map((p) => ({ ...p, token: "PRIVATE-PLAYER" })),
     experiment: { players: {
-      p1: { configuration: { model: "claude-fable-5-2", effort: declaredEffort, promptSha256: "PRIVATE-PROMPT", connectorVersion: "PRIVATE-VERSION" } },
+      p1: { configuration: { model: "claude-fable-5-2", effort: declaredEffort, provider: "anthropic", connector: "claude-code", connectorVersion: "2.1.357", promptSha256: "PRIVATE-PROMPT", memoryPolicy: "PRIVATE-POLICY" } },
       p2: { configuration: { effort: null } },
     }, calls: [{ token: "PRIVATE-CALL" }] } };
   fresh.players[0].name = "Fresh agent";
@@ -168,13 +169,15 @@ it.each([["low", "low"], ["PRIVATE-INVALID-EFFORT", null]])("reads fresh payload
   expect(publication.replays[0].summary.savedAt).toBe(new Date(Date.parse(fixture.createdAt) + fixture.finalTick * 1000 / fixture.tickRate).toISOString());
   expect(publication.replays[0].summary.title).toBe("The comeback");
   expect(publication.replays[0].replay.players[0].name).toBe("Fresh agent");
-  expect(publication.replays[0].summary.players).toEqual([
-    { ...fixture.players[0], name: "Fresh agent", effort: expectedEffort, model: "claude-fable-5-2" },
-    { ...fixture.players[1], name: "Model Low", effort: null, model: null },
-  ]);
+  // The catalogue and the replay itself say who played, and nothing else of the manifest.
+  const players = [
+    { ...fixture.players[0], name: "Fresh agent", effort: expectedEffort, model: "claude-fable-5-2", provider: "anthropic", harness: "claude-code", harnessVersion: "2.1.357" },
+    { ...fixture.players[1], name: "Model Low", effort: null, model: null, provider: null, harness: null, harnessVersion: null },
+  ];
+  expect(publication.replays[0].summary.players).toEqual(players);
+  expect(publication.replays[0].replay.players).toEqual(players);
+  expect(replayPlayerSummaries(publication.replays[0].replay)).toEqual(players);
   expect(publication.replays[0].replay.experiment).toBeUndefined();
-  expect(publication.replays[0].replay.players[0]).not.toHaveProperty("effort");
-  expect(publication.replays[0].replay.players[0]).not.toHaveProperty("model");
   expect(JSON.stringify(publication)).not.toContain("PRIVATE-");
 });
 

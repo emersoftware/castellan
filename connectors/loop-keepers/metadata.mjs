@@ -49,11 +49,21 @@ const policies = {
   jev: ["stateless-decisions; no-cross-match-memory", "fresh-state-summary-each-decision; last-5-decisions-in-state; goal-sha256"],
 };
 
+/** Who serves each keeper's model; for OpenCode, the first part of the model ID. */
+const providers = { codex: "openai", cursor: "cursor", "deepseek-harness": "deepseek", "minimax-code": "minimax", antigravity: "google", jev: "openrouter" };
+function providerOf(connector, model, env) {
+  if (connector === "opencode") return model?.includes("/") ? model.split("/")[0] : null;
+  if (connector === "claude-code") return env.CLAUDE_CODE_USE_BEDROCK ? "amazon-bedrock" : env.CLAUDE_CODE_USE_VERTEX ? "google-vertex" : "anthropic";
+  return providers[connector];
+}
+
 /** @param {{ connector: string, args?: string[], prompt?: string, model?: string, effort?: string, connectorVersion?: string | null, env?: NodeJS.ProcessEnv }} launch */
 export function launchConfiguration({ connector, args = [], prompt, model, effort, connectorVersion, env = process.env }) {
   const [memoryPolicy, contextPolicy] = policies[connector] ?? [];
+  const declaredModel = clean(model ?? optionValue(args, ["--model", "-m"]) ?? (connector === "codex" ? codexConfig(args, "model") : undefined) ?? env.CASTELLAN_MODEL);
   return {
-    model: clean(model ?? optionValue(args, ["--model", "-m"]) ?? (connector === "codex" ? codexConfig(args, "model") : undefined) ?? env.CASTELLAN_MODEL),
+    model: declaredModel,
+    provider: clean(providerOf(connector, declaredModel, env) ?? env.CASTELLAN_PROVIDER),
     effort: clean(effort ?? optionValue(args, ["--effort", "--variant"]) ?? (connector === "codex" ? codexConfig(args, "model_reasoning_effort") : undefined) ?? env.CASTELLAN_EFFORT),
     connector: clean(connector ?? env.CASTELLAN_CONNECTOR),
     connectorVersion: clean(connectorVersion ?? env.CASTELLAN_CONNECTOR_VERSION),
@@ -68,7 +78,7 @@ export function launchConfiguration({ connector, args = [], prompt, model, effor
 export function connectorVersion(binary) {
   if (!binary) return Promise.resolve(null);
   return new Promise(resolveVersion => {
-    execFile(binary, ["--version"], { timeout: 1500, maxBuffer: 1024, windowsHide: true }, (error, stdout) => {
+    execFile(binary, ["--version"], { timeout: 10_000, maxBuffer: 1024, windowsHide: true }, (error, stdout) => {
       resolveVersion(error ? null : stdout.match(/\b\d+\.\d+\.\d+(?:[-+][\w.-]+)?/)?.[0] ?? null);
     });
   });

@@ -1,6 +1,6 @@
 // @ts-check
 import { spawn } from "node:child_process";
-import { mkdtemp, mkdir, rm, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +36,16 @@ function codexArgs({ workspace, session, args, prompt }) {
     ...codexMcpFlags, ...args, prompt];
 }
 
+/** The model and effort of the conversation's last turn, from Codex's own record: without `-m` only Codex knows them. */
+async function playedModel(home, thread) {
+  const sessions = join(home, "sessions");
+  const file = (await readdir(sessions, { recursive: true })).find(name => name.endsWith(`${thread}.jsonl`));
+  if (!file) return {};
+  const records = (await readFile(join(sessions, file), "utf8")).split("\n").filter(Boolean).map(line => JSON.parse(line));
+  const { model, effort } = records.filter(record => record.type === "turn_context").at(-1)?.payload ?? {};
+  return { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
+}
+
 /** A turn that prints no JSON event for this long is stalled: game tools time out after 60 s, so a live
  * turn reports sooner. On 2026-11-17 gpt-6.2-astra turns went silent for 6 and 9 minutes mid-match. */
 const STALLED_TURN_MS = 180_000;
@@ -54,6 +64,7 @@ export async function play({ env = process.env, args = process.argv.slice(2), fe
       connectorVersion: env.CASTELLAN_CONNECTOR_VERSION || await connectorVersion(codexBin(env)) });
     configuration.contextPolicy += `; stalled-turn-retry-after-${idleMs / 1000}s-silence`;
     await reportConfiguration(configuration, { env, fetchImpl });
+    let modelKnown = false;
     return await playSeat({ name: "codex", prompt, env, fetchImpl, minIntervalMs, pollMs, decide: async (turn, { session, signal }) => {
       const child = spawnImpl(codexBin(env), codexArgs({ workspace, session, args, prompt: turn }), {
         cwd: workspace, env: { ...env, CASTELLAN_SERVER: serverUrl(env.CASTELLAN_SERVER), CODEX_HOME: home }, stdio: ["ignore", "pipe", "inherit"],
@@ -67,6 +78,10 @@ export async function play({ env = process.env, args = process.argv.slice(2), fe
         } catch { /* plain CLI diagnostics */ }
       }, { idleMs }).catch(error => { throw Object.assign(error, { session: thread }); });
       if (code !== 0 || !turnComplete || !thread) throw Object.assign(new Error(`Codex decision incomplete (exit ${code})`), { session: thread });
+      // Beside the next decision, which never waits for it.
+      if (!modelKnown) void playedModel(home, thread).then(played => reportConfiguration({ ...configuration, ...played }, { env, fetchImpl }))
+        .catch(() => console.error("castellan codex: the model that plays could not be read."));
+      modelKnown = true;
       return { session: thread };
     } });
   } finally {

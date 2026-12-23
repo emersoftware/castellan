@@ -182,7 +182,7 @@ checkpoints and replays as `experiment` and `timing`:
 
 - engine identity (git revision, a SHA-256 of the runtime sources and lockfile, Node version),
   the rules hash and the base guide hash;
-- each player's declared agent (model, effort, connector and version, prompt hash, memory
+- each player's declared agent (model, provider, effort, connector and version, prompt hash, memory
   and context policy) and every change to it. Unknown values are `null`, never inferred
   from display names. The one exception is old recordings: the 2026-10-22 migration read
   efforts their harnesses never recorded from player names, and kept them apart in
