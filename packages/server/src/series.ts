@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { recordingWithShutdowns, resimulate } from "@castellan/engine";
 import type { GameEvent, HistorySection, ReplayFile, SeriesProgress, SeriesReplay, SeriesSummary } from "@castellan/shared";
 import { seriesStandings } from "@castellan/shared";
+import type { ReplayArchive } from "./archive";
 import { Room, type RoomCheckpoint, type RoomOptions } from "./room";
 
 /** A history request the server answers with `status` and the reason, instead of a server error. */
@@ -35,7 +36,7 @@ export class SeriesStore {
   private timer?: NodeJS.Timeout;
   private closing = false;
 
-  constructor(private dir: string, private register: (room: Room) => void, private saveReplay: (replay: ReplayFile) => Promise<void>) {}
+  constructor(private dir: string, private register: (room: Room) => void, private archive: Pick<ReplayArchive, "has" | "save">) {}
 
   async load() {
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
@@ -57,8 +58,10 @@ export class SeriesStore {
       for (const room of rooms) this.attach(entry, room);
       this.registerInvites(entry);
       entry.committedGames = entry.games.filter((r) => r.state === "finished").length;
-      // Repairs a crash between durable game completion and creating the next game.
-      await this.advance(entry);
+      // Repairs a crash between durable game completion and creating the next game. A recording already in the archive
+      // stays as it is: it can carry what a replay migration added, which the checkpoint does not know.
+      const last = entry.games.at(-1);
+      await this.advance(entry, !!last && await this.archive.has(last.id));
       entry.games.at(-1)?.activate();
     }
     this.timer = setInterval(() => {
@@ -106,10 +109,10 @@ export class SeriesStore {
     if (!this.closing) room.activate();
   }
 
-  private async advance(entry: Entry) {
+  private async advance(entry: Entry, recorded = false) {
     const room = entry.games.at(-1);
     if (!room || room.state !== "finished") return;
-    await this.saveReplay(room.replay()!);
+    if (!recorded) await this.archive.save(room.replay()!);
     await this.persist(entry);
     entry.committedGames = entry.games.length;
     if (!this.closing && entry.games.length < 3) await this.next(entry);

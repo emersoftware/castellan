@@ -27,21 +27,35 @@ export function effortText(effort: string | null | undefined): string {
   return !effort ? "Effort not recorded" : OFF.some((off) => off === effort) ? "Reasoning off" : `${effort[0].toUpperCase()}${effort.slice(1)} effort`;
 }
 
+/** Who serves each harness's model unless it is set up otherwise. */
+const PROVIDERS: Record<string, string> = {
+  codex: "openai", "claude-code": "anthropic", cursor: "cursor", "deepseek-harness": "deepseek", "minimax-code": "minimax", antigravity: "google", jev: "openrouter",
+};
+
+/** The provider a harness uses by default; OpenCode names it in the first part of the model ID. Null when unknown. */
+export function defaultProvider(harness: string | null | undefined, model: string | null | undefined): string | null {
+  if (harness === "opencode") return model?.includes("/") ? model.split("/")[0] : null;
+  return harness && Object.hasOwn(PROVIDERS, harness) ? PROVIDERS[harness] : null;
+}
+
 /**
  * Each player with its public agent, from the manifest of an original recording or from the published copy's own
- * players. Nothing is guessed from names here; an effort can come from `migrated`.
+ * players. What neither says comes from the inferences of a replay migration; nothing is guessed from names here.
  */
 export function replayPlayerSummaries(replay: Pick<ReplayFile, "players" | "experiment" | "migrated">): (ReplayPlayerSummary & PublicAgent)[] {
   return replay.players.map((player) => {
     const configuration = replay.experiment?.players?.[player.id]?.configuration;
-    const effort = declared(configuration?.effort ?? replay.migrated?.effortFromNames?.[player.id] ?? player.effort)?.toLowerCase();
+    const inferred = replay.migrated?.inferred?.[player.id];
+    const model = declared(configuration?.model ?? player.model ?? inferred?.model);
+    const harness = declared(configuration?.connector ?? player.harness ?? inferred?.harness);
+    const effort = declared(configuration?.effort ?? player.effort ?? inferred?.effort)?.toLowerCase();
     return {
       id: player.id, name: player.name, side: player.side, team: player.team,
-      model: declared(configuration?.model ?? player.model),
-      provider: declared(configuration?.provider ?? player.provider),
+      model,
+      provider: declared(configuration?.provider ?? player.provider ?? inferred?.provider) ?? defaultProvider(harness, model),
       effort: EFFORTS.find((known) => known === effort) ?? null,
-      harness: declared(configuration?.connector ?? player.harness),
-      harnessVersion: declared(configuration?.connectorVersion ?? player.harnessVersion),
+      harness,
+      harnessVersion: declared(configuration?.connectorVersion ?? player.harnessVersion ?? inferred?.harnessVersion),
     };
   });
 }

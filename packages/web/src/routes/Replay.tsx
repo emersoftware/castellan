@@ -150,7 +150,7 @@ export function ReplayPlayer({ id, onEnded, initialPlaying = true, series }: {
     [shownUnit?.owner, shownUnit?.kind, scripts, ruleset, frame?.tick, index, loaded]);
   const total = replay.data ? replay.data.finalTick + 1 : 0;
   const names = useMemo(() => Object.fromEntries((replay.data?.players ?? []).map((p) => [p.id, p.name])), [replay.data]);
-  const setups = useMemo(() => replay.data && Object.fromEntries(replayPlayerSummaries(replay.data).map((p) => [p.id, agentSetup(p)])), [replay.data]);
+  const setups = useMemo(() => replay.data && Object.fromEntries(replayPlayerSummaries(replay.data).map((p) => [p.id, agentSetup(p, !!replay.data?.migrated?.inferred?.[p.id])])), [replay.data]);
   const colors = useMemo(() => playerColors(replay.data?.players ?? []), [replay.data]);
   const allEvents = useEventIndex(frames, loaded, selectedPlayer);
   const events = useMemo(() => upTo(allEvents, frame?.tick ?? index), [allEvents, frame, index]);

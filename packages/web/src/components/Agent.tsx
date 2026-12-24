@@ -21,13 +21,21 @@ export const agentText = (id: string, name?: string) => id === NEUTRAL_OWNER ? N
 const DECLARED_NAMES: Record<string, string> = {
   codex: "Codex", "claude-code": "Claude Code", cursor: "Cursor", opencode: "OpenCode", "deepseek-harness": "DeepSeek Harness", "minimax-code": "MiniMax Code",
   antigravity: "Antigravity", jev: "JEV", mcp: "MCP client", cli: "Castellan CLI",
+  "castellan-bot": "Castellan Bot", castellan: "Castellan Bot", "castellan-headless": "Castellan Bot", autonomous: "Autonomous player", "autonomous-headless": "Autonomous player",
   openai: "OpenAI", anthropic: "Anthropic", openrouter: "OpenRouter", google: "Google", "google-vertex": "Google Vertex", "amazon-bedrock": "Amazon Bedrock",
   deepseek: "DeepSeek", minimax: "MiniMax",
 };
 const declaredName = (value: string) => Object.hasOwn(DECLARED_NAMES, value) ? DECLARED_NAMES[value] : value;
 
-/** Who played a seat: "claude-opus-5-6 · Low effort · Claude Code 2.1.357 · Anthropic". Null when the recording says nothing of it, or for a scripted bot. */
-export function agentSetup({ model, provider, effort, harness, harnessVersion }: Partial<PublicAgent>): string | null {
+/** Players that run on their own code, without a model, under the names they have recorded. */
+const RULES_ONLY = new Set(["castellan-bot", "castellan", "castellan-headless", "autonomous", "autonomous-headless"]);
+
+/**
+ * Who played a seat: "claude-opus-5-6 · Low effort · Claude Code 2.1.357 · Anthropic", ending in "inferred" when a
+ * replay migration worked some of it out. Null when the recording says nothing of it, or for a scripted bot.
+ */
+export function agentSetup({ model, provider, effort, harness, harnessVersion }: Partial<PublicAgent>, inferred = false): string | null {
+  if (harness && RULES_ONLY.has(harness)) return `Rules only, no model · ${declaredName(harness)}`;
   if (harness === "reference-bot" || !(model || provider || effort || harness)) return null;
-  return [model ?? "Model not recorded", effortText(effort), harness && [declaredName(harness), harnessVersion].filter(Boolean).join(" "), provider && declaredName(provider)].filter(Boolean).join(" · ");
+  return [model ?? "Model not recorded", effortText(effort), harness && [declaredName(harness), harnessVersion].filter(Boolean).join(" "), provider && declaredName(provider), inferred && "inferred"].filter(Boolean).join(" · ");
 }

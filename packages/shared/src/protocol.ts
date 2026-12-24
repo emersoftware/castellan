@@ -428,9 +428,10 @@ export interface ReplayFile {
   chat?: boolean;
   /**
    * This recording was rewritten under today's names and with every rule field explicit; the original is archived.
-   * `effortFromNames`: efforts its harnesses did not record, read from each player's display name during the rewrite.
+   * `inferred`: who played a seat where its harness did not record it, worked out afterwards from the player's name and
+   * the launchers and sessions of those days. It never replaces a recorded value.
    */
-  migrated?: { at: string; originalSha256: string; effortFromNames?: Record<PlayerId, import("./replayMetadata.ts").Effort> };
+  migrated?: { at: string; originalSha256: string; inferred?: Record<PlayerId, Partial<PublicAgent>> };
 }
 
 /**
@@ -475,13 +476,13 @@ export interface AgentConfiguration {
 }
 
 /**
- * What a published recording says of who played a seat, all of it declared by its harness, never read from the
- * display name; null means unknown. Published copies carry it in `players`, because the manifest stays private.
+ * What a published recording says of who played a seat: what its harness declared and, in an old recording, what
+ * `migrated.inferred` adds; null means unknown. Published copies carry it in `players`, because the manifest stays private.
  */
 export interface PublicAgent {
   model: string | null;
+  /** Who serves the model; the harness's usual one when it did not say. */
   provider: string | null;
-  /** Reasoning effort; also one a replay migration read from the name. */
   effort: import("./replayMetadata.ts").Effort | null;
   harness: string | null;
   harnessVersion: string | null;

@@ -61,6 +61,11 @@ export class ReplayArchive {
     }));
   }
 
+  /** Whether a match is stored and listed. */
+  async has(id: string): Promise<boolean> {
+    return existsSync(join(this.dir, `${id}.json.gz`)) && (await this.index()).some((entry) => entry.id === id);
+  }
+
   /** A match's replay as JSON text; undefined when the archive has none. */
   async read(id: string): Promise<string | undefined> {
     const file = join(this.dir, `${id}.json.gz`);

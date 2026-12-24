@@ -38,7 +38,7 @@ export function publicReplay(value: ReplayFile): ReplayFile {
     orders: value.orders, hashes: value.hashes, finalTick: value.finalTick, outcome: value.outcome,
     ...(value.timing ? { timing: value.timing } : {}), ...(value.chat !== undefined ? { chat: value.chat } : {}),
     ...(value.series ? { series: { id: value.series.id, gameNumber: value.series.gameNumber, totalGames: 3 } } : {}),
-    // A rewritten recording names the original it came from and which efforts were read from player names.
+    // A rewritten recording names the original it came from and what was inferred of its agents.
     ...(value.migrated ? { migrated: value.migrated } : {}),
     // The viewer needs recorded sandbox interruptions to re-simulate the match; beside the players' agents, nothing else of the manifest is public.
     ...(value.experiment?.operationalFailures?.length ? { experiment: { operationalFailures: value.experiment.operationalFailures } as ReplayFile["experiment"] } : {}),

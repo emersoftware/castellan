@@ -18,6 +18,8 @@ it("says who played a seat with what its harness declared, and nothing for a scr
   expect(agentSetup({ model: "claude-opus-5-6", effort: "low", harness: "claude-code", harnessVersion: "2.1.357", provider: "anthropic" }))
     .toBe("claude-opus-5-6 · Low effort · Claude Code 2.1.357 · Anthropic");
   expect(agentSetup({ model: null, effort: null, harness: "someone's own", harnessVersion: null, provider: null })).toBe("Model not recorded · Effort not recorded · someone's own");
+  expect(agentSetup({ model: "gpt-6.1-sol", effort: "low", harness: "codex", provider: "openai" }, true)).toBe("gpt-6.1-sol · Low effort · Codex · OpenAI · inferred");
+  expect(agentSetup({ model: null, effort: null, harness: "castellan-headless", harnessVersion: "a".repeat(64) })).toBe("Rules only, no model · Castellan Bot");
   expect(agentSetup({})).toBeNull();
   expect(agentSetup({ model: "bot:rush", harness: "reference-bot" })).toBeNull();
 });

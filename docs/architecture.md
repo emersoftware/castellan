@@ -184,9 +184,12 @@ checkpoints and replays as `experiment` and `timing`:
   the rules hash and the base guide hash;
 - each player's declared agent (model, provider, effort, connector and version, prompt hash, memory
   and context policy) and every change to it. Unknown values are `null`, never inferred
-  from display names. The one exception is old recordings: the 2026-10-22 migration read
-  efforts their harnesses never recorded from player names, and kept them apart in
-  `migrated.effortFromNames`. Hosts declare with `agent` when creating a room, `POST /agent-config`
+  from display names. The one exception is old recordings whose harness recorded nothing:
+  a migration (2026-12-24) worked out model, effort, provider and harness from the player's
+  name and the launchers and sessions of those days. They are kept apart in `migrated.inferred`,
+  never replace a recorded value, and the viewer marks them "inferred". A recording that names its
+  harness but not its provider shows that harness's usual one (`defaultProvider`); for Claude
+  Code that assumes neither Bedrock nor Vertex. Hosts declare with `agent` when creating a room, `POST /agent-config`
   or the `CASTELLAN_*` variables; a declaration does not prove the provider's identity;
 - a trace of up to 20,000 calls (tool, observation tick, start and answer, duration,
   status, failure), harness activity reports and operational failures;

@@ -118,7 +118,7 @@ Read [connectors/README.md](connectors/README.md) for the shared turn contract a
   spending. A paid match is an experiment, not a regression test.
 - Record model, effort, harness version, prompt/configuration, ruleset, seed,
   sides and replay ID. Check actual metadata rather than display names. The only
-  exception is `migrated.effortFromNames` in rewritten old replays, marked as read from names.
+  exception is `migrated.inferred` in rewritten old replays, kept apart and shown as inferred.
 - Count each replay ID once, even if its file exists in several directories.
   Report differing copies and which directories were searched. Calculate counts
   and timings from the recordings; do not estimate or infer them from names.

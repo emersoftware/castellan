@@ -41,7 +41,7 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
   const rooms = new Rooms(opts.limits);
   const archive = new ReplayArchive(opts.replayDir);
   await mkdir(opts.replayDir, { recursive: true });
-  const series = new SeriesStore(join(opts.replayDir, "series"), (room) => rooms.add(room), (replay) => archive.save(replay));
+  const series = new SeriesStore(join(opts.replayDir, "series"), (room) => rooms.add(room), archive);
   await series.load();
 
   // Player/spectator capabilities can be in WebSocket/query URLs. Never log

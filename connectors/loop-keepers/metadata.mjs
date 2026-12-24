@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ApiError } from "@castellan/cli";
-import { routes } from "@castellan/shared";
+import { defaultProvider, routes } from "@castellan/shared";
 import { seat } from "./game.mjs";
 
 /** The value of the last `--name value` or `--name=value` among args. */
@@ -49,12 +49,11 @@ const policies = {
   jev: ["stateless-decisions; no-cross-match-memory", "fresh-state-summary-each-decision; last-5-decisions-in-state; goal-sha256"],
 };
 
-/** Who serves each keeper's model; for OpenCode, the first part of the model ID. */
-const providers = { codex: "openai", cursor: "cursor", "deepseek-harness": "deepseek", "minimax-code": "minimax", antigravity: "google", jev: "openrouter" };
+/** Who serves this launch's model: Claude Code can be pointed at a cloud provider. */
 function providerOf(connector, model, env) {
-  if (connector === "opencode") return model?.includes("/") ? model.split("/")[0] : null;
-  if (connector === "claude-code") return env.CLAUDE_CODE_USE_BEDROCK ? "amazon-bedrock" : env.CLAUDE_CODE_USE_VERTEX ? "google-vertex" : "anthropic";
-  return providers[connector];
+  if (connector === "claude-code" && env.CLAUDE_CODE_USE_BEDROCK) return "amazon-bedrock";
+  if (connector === "claude-code" && env.CLAUDE_CODE_USE_VERTEX) return "google-vertex";
+  return defaultProvider(connector, model);
 }
 
 /** @param {{ connector: string, args?: string[], prompt?: string, model?: string, effort?: string, connectorVersion?: string | null, env?: NodeJS.ProcessEnv }} launch */

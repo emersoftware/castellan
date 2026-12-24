@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import type { FastifyInstance } from "fastify";
 import { rules, type SeriesSummary } from "@castellan/shared";
 import { runReplay } from "@castellan/engine";
@@ -118,8 +119,13 @@ describe("three-game series", () => {
     expect((await request("/history", otherGame.game.token)).body.games).toEqual([]);
     expect((await request("/history?game=1", otherGame.game.token)).status).toBe(403);
     await app.close();
+    // A restart keeps the archived recordings, with what a migration added to them.
+    const path = join(dir, `${bundle.games[2].id}.json.gz`);
+    const migrated = gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(await readFile(path)).toString()), migrated: { at: "2026-12-24", originalSha256: "a".repeat(64) } }));
+    await writeFile(path, migrated);
     await start(dir);
     expect((await request(`/series/${id}/replay.json`)).body).toEqual(bundle);
+    expect((await readFile(path)).equals(migrated)).toBe(true);
   }, 15000);
 
   it("restores an unfinished game and stable credentials from its checkpoint", async () => {
