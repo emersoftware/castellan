@@ -14,7 +14,7 @@ import { efforts as cursorEfforts } from "../cursor/agent.mjs";
 import { efforts as agyEfforts } from "../antigravity/preflight.mjs";
 // @ts-expect-error Plain Node launcher.
 import { efforts as dshEfforts } from "../deepseek/agent.mjs";
-import { EFFORTS } from "@castellan/shared";
+import { DIRECTIVE_MAX, EFFORTS } from "@castellan/shared";
 
 const exec = promisify(execFile);
 const dirs: string[] = [], servers: Server[] = [];
@@ -34,7 +34,12 @@ it("records known CLI choices, leaves defaults unknown and never copies prompt o
   expect(cfg).toMatchObject({ model: "chosen", effort: "high", connector: "codex", connectorVersion: null });
   expect(cfg.promptSha256).toBe(createHash("sha256").update("task with experiment directive").digest("hex"));
   expect(JSON.stringify(cfg)).not.toMatch(/seat-secret|provider-secret|task with experiment directive/);
-  expect(launchConfiguration({ connector: "codex", args: [], env: {} })).toMatchObject({ model: null, effort: null, promptSha256: null });
+  expect(launchConfiguration({ connector: "codex", args: [], env: {} })).toMatchObject({ model: null, effort: null, promptSha256: null, directive: null });
+  // What the player was told beyond the default is recorded; a cut one says so.
+  const told = (env: Record<string, string>) => launchConfiguration({ connector: "codex", env }).directive;
+  expect(told({ CASTELLAN_PROMPT: "Play to lose.", CASTELLAN_DIRECTIVE: "Hide it." })).toBe("Play to lose.\n\nHide it.");
+  expect(told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX + 1) })).toMatch(/^x+ \[…\]$/);
+  expect(told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX + 1) })).toHaveLength(DIRECTIVE_MAX);
   expect(launchConfiguration({ connector: "codex", args: ["--config=model=\"configured\"", "-cmodel_reasoning_effort='low'"], env: {} }))
     .toMatchObject({ model: "configured", effort: "low" });
   expect(launchConfiguration({ connector: "claude-code", args: ["--model=sonnet", "--effort", "low"], env: {} }))
@@ -88,7 +93,7 @@ for (const connector of ["codex", "claude-code"] as const) {
     expect(stateCalls).toBe(connector === "codex" ? 2 : 1);
     expect(requests[0]).toMatchObject({ path: "/agent-config", authorization: "Bearer seat-secret" });
     expect(JSON.parse(requests[0].body)).toMatchObject({ connector, model: "declared-model", effort: "high", connectorVersion: "1.2.3",
-      promptSha256: createHash("sha256").update(prompt).digest("hex") });
-    expect(requests[0].body).not.toMatch(/seat-secret|Protect the eastern mine/);
+      promptSha256: createHash("sha256").update(prompt).digest("hex"), directive: "Protect the eastern mine." });
+    expect(requests[0].body).not.toMatch(/seat-secret/);
   });
 }

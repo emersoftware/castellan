@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
-import { rules, type Ruleset } from "@castellan/shared";
+import { DIRECTIVE_MAX, rules, type Ruleset } from "@castellan/shared";
 import { Room } from "../src/room";
 import { runReplay } from "@castellan/engine";
 import { buildServer } from "../src/app";
@@ -70,14 +70,19 @@ it("records reproducible manifests and errors without credentials, and probes wi
     const headers = { authorization: `Bearer ${created.players[0].token}` };
     expect((await app.inject({ method: "POST", url: "/agent-config", headers, payload: { apiKey: "never-record-this" } })).statusCode).toBe(400);
     expect((await app.inject({ method: "POST", url: "/agent-config", headers,
-      payload: { model: "test-model", effort: "low", connector: "test", promptSha256: "a".repeat(64), memoryPolicy: "isolated" } })).statusCode).toBe(200);
+      payload: { model: "test-model", effort: "low", connector: "test", promptSha256: "a".repeat(64), memoryPolicy: "isolated", directive: "Rush early.\nLie in chat." } })).statusCode).toBe(200);
+    expect((await app.inject({ method: "POST", url: "/agent-config", headers, payload: { directive: "x".repeat(DIRECTIVE_MAX + 1) } })).statusCode).toBe(400);
     expect((await app.inject(`/rooms/${created.id}`)).json().status).toBe("waiting");
     expect((await app.inject({ method: "POST", url: "/agent-status", headers, payload: { state: "provider_wait", retryAt: "2026-10-08T17:00:00Z" } })).statusCode).toBe(200);
     expect((await app.inject(`/rooms/${created.id}`)).json().status).toBe("waiting");
     expect((await app.inject({ method: "POST", url: "/agent-status", headers, payload: { state: "strategizing", retryAt: "bad" } })).statusCode).toBe(400);
     expect((await app.inject({ url: "/scripts/king", headers })).json().custom).toBe(false);
     await app.inject({ method: "POST", url: "/run", headers, payload: { code: "throw new Error('test')" } });
-    await app.inject({ url: "/state", headers: { authorization: `Bearer ${created.players[1].token}` } });
+    // Only the finished recording tells the directive, not what a rival or anyone else can read during the match.
+    const rival = { authorization: `Bearer ${created.players[1].token}` };
+    for (const url of ["/state", "/guide", "/history", "/status", `/rooms/${created.id}`, `/replays/${created.id}`]) {
+      expect((await app.inject({ url, headers: rival })).body).not.toContain("Rush early");
+    }
     for (let i = 0; i < 5; i++) {
       const waited = await app.inject({ url: "/wait?until=match_end&max=2", headers });
       if (waited.json().status === "finished") break;
@@ -85,7 +90,7 @@ it("records reproducible manifests and errors without credentials, and probes wi
     await waitForReplay(app, created.id);
     const replay = (await app.inject(`/replays/${created.id}`)).json();
     expect(replay.experiment).toMatchObject({ schema: 1, mode: "independent", droppedCalls: 0,
-      players: { p1: { configuration: { model: "test-model", effort: "low" } }, p2: { configuration: { model: null } } } });
+      players: { p1: { configuration: { model: "test-model", effort: "low", directive: "Rush early.\nLie in chat." } }, p2: { configuration: { model: null } } } });
     const indexPath = join(dir, "index.json");
     const index = JSON.parse(await readFile(indexPath, "utf8"));
     const expectedPlayers = [expect.objectContaining({ id: "p1", effort: "low" }), expect.objectContaining({ id: "p2", effort: null })];

@@ -462,7 +462,10 @@ export interface PlayerTiming {
   firstActionMs: number | null;
 }
 
-/** Declared by the harness, never inferred from a display name. No credentials or raw prompts. */
+/** Longest `directive` a recording keeps. */
+export const DIRECTIVE_MAX = 2000;
+
+/** Declared by the harness, never inferred from a display name. No credentials or turns. */
 export interface AgentConfiguration {
   model: string | null;
   /** Who serves the model, such as "openai" or "openrouter"; recordings before 2026-12-23 lack it. */
@@ -473,6 +476,8 @@ export interface AgentConfiguration {
   promptSha256: string | null;
   memoryPolicy: string | null;
   contextPolicy: string | null;
+  /** What this player was told beyond the default instruction, such as a play style; recordings before 2026-12-28 lack it. */
+  directive?: string | null;
 }
 
 /**
@@ -486,6 +491,8 @@ export interface PublicAgent {
   effort: import("./replayMetadata.ts").Effort | null;
   harness: string | null;
   harnessVersion: string | null;
+  /** What the player was told beyond the default instruction. Absent when nothing was recorded. */
+  directive?: string;
 }
 
 export interface ExperimentManifest {

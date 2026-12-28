@@ -150,7 +150,9 @@ export function ReplayPlayer({ id, onEnded, initialPlaying = true, series }: {
     [shownUnit?.owner, shownUnit?.kind, scripts, ruleset, frame?.tick, index, loaded]);
   const total = replay.data ? replay.data.finalTick + 1 : 0;
   const names = useMemo(() => Object.fromEntries((replay.data?.players ?? []).map((p) => [p.id, p.name])), [replay.data]);
-  const setups = useMemo(() => replay.data && Object.fromEntries(replayPlayerSummaries(replay.data).map((p) => [p.id, agentSetup(p, !!replay.data?.migrated?.inferred?.[p.id])])), [replay.data]);
+  const agents = useMemo(() => replay.data ? replayPlayerSummaries(replay.data) : [], [replay.data]);
+  const setups = useMemo(() => Object.fromEntries(agents.map((p) => [p.id, agentSetup(p, !!replay.data?.migrated?.inferred?.[p.id])])), [agents, replay.data]);
+  const directives = useMemo(() => Object.fromEntries(agents.map((p) => [p.id, p.directive])), [agents]);
   const colors = useMemo(() => playerColors(replay.data?.players ?? []), [replay.data]);
   const allEvents = useEventIndex(frames, loaded, selectedPlayer);
   const events = useMemo(() => upTo(allEvents, frame?.tick ?? index), [allEvents, frame, index]);
@@ -164,7 +166,7 @@ export function ReplayPlayer({ id, onEnded, initialPlaying = true, series }: {
     return () => clearTimeout(timer);
   }, [playing, atEnd, onEnded]);
 
-  const players = display && <PlayerList selectedPlayer={selectedPlayer} onSelectPlayer={(player) => { setSelectedPlayer(player); setHover(null); track("replay_perspective_changed", { replay_id: id, perspective: player ?? "all" }); }} onSelectUnit={unit.setSelected} colors={colors} view={display} names={names} setups={setups} subtitle={series} />;
+  const players = display && <PlayerList selectedPlayer={selectedPlayer} onSelectPlayer={(player) => { setSelectedPlayer(player); setHover(null); track("replay_perspective_changed", { replay_id: id, perspective: player ?? "all" }); }} onSelectUnit={unit.setSelected} colors={colors} view={display} names={names} setups={setups} directives={directives} subtitle={series} />;
 
   if (replay.isError || error) return <div className="page load-state" role="alert">
     <h1>Couldn’t load this battle</h1>

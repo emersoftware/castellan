@@ -18,10 +18,12 @@ import { highlightJs } from "../highlight";
  * Under a player, the entities its hacks control (selectable with `onSelectUnit`)
  * and how many of its own the view shows hacked.
  */
-export function PlayerList({ view, names, setups, colors, selectedPlayer, onSelectPlayer, onSelectUnit, subtitle }: {
+export function PlayerList({ view, names, setups, directives, colors, selectedPlayer, onSelectPlayer, onSelectUnit, subtitle }: {
   view: SpectatorView; names: Record<string, string>; colors: Record<string, number>;
   /** Who plays each seat (`agentSetup`), under its name. */
   setups?: Record<string, string | null>;
+  /** What each player was told beyond the default instruction, for those a replay records. */
+  directives?: Record<string, string | undefined>;
   selectedPlayer?: string | null; onSelectPlayer?: (player: string | null) => void;
   onSelectUnit?: (id: string) => void;
   /** A line under the title (the series). */
@@ -45,7 +47,7 @@ export function PlayerList({ view, names, setups, colors, selectedPlayer, onSele
           <tbody key={t}>
             {grouped && <tr className="team"><td colSpan={cols}>Team {i + 1}</td></tr>}
             {view.players.filter((p) => p.team === t).map((p) => (
-              <PlayerRows key={p.id} cols={cols} p={p} selected={selectedPlayer === p.id} onSelect={onSelectPlayer ? () => onSelectPlayer(p.id) : undefined} name={names[p.id] ?? p.name} setup={setups?.[p.id]} color={colors[p.id] ?? 0}
+              <PlayerRows key={p.id} cols={cols} p={p} selected={selectedPlayer === p.id} onSelect={onSelectPlayer ? () => onSelectPlayer(p.id) : undefined} name={names[p.id] ?? p.name} setup={setups?.[p.id]} directive={directives?.[p.id]} color={colors[p.id] ?? 0}
                 hypno={<HypnoRow cols={cols} entities={view.entities} player={p.id} onSelectUnit={onSelectUnit} />} />
             ))}
           </tbody>
@@ -139,7 +141,7 @@ function playerNotice({ scriptRuntime, agentActivity }: PlayerStats): string | n
   }
 }
 
-function PlayerRows({ p, cols, name, setup, color, selected, onSelect, hypno }: { cols: number; selected?: boolean; onSelect?: () => void; p: PlayerStats; name: string; setup?: string | null; color: number; hypno: ReactNode }) {
+function PlayerRows({ p, cols, name, setup, directive, color, selected, onSelect, hypno }: { cols: number; directive?: string; selected?: boolean; onSelect?: () => void; p: PlayerStats; name: string; setup?: string | null; color: number; hypno: ReactNode }) {
   const notice = playerNotice(p);
   return (
     <>
@@ -158,6 +160,7 @@ function PlayerRows({ p, cols, name, setup, color, selected, onSelect, hypno }: 
         {onSelect && <td className="view"><ViewButton on={!!selected} label={`View as ${name} (${p.id})`} onClick={onSelect} /></td>}
       </tr>
       {setup && <tr className="setup"><td colSpan={cols}>{setup}</td></tr>}
+      {directive && <tr className="setup"><td colSpan={cols}><details><summary>Intent</summary><p className="directive">{directive}</p></details></td></tr>}
       {notice && <tr><td colSpan={cols}>{notice}</td></tr>}
       {hypno}
       <UpgradesRow upgrades={p.upgrades} cols={cols} />

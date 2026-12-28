@@ -13,6 +13,11 @@ export function promptOf(env = process.env) {
   return env.CASTELLAN_DIRECTIVE ? `${prompt}\n\n${env.CASTELLAN_DIRECTIVE}` : prompt;
 }
 
+/** What the player is told beyond the default instruction, for its recording: the directive, or all of it when CASTELLAN_PROMPT replaces the default. */
+export function directiveOf(env = process.env) {
+  return (env.CASTELLAN_PROMPT ?? DEFAULT_PROMPT) === DEFAULT_PROMPT ? env.CASTELLAN_DIRECTIVE || null : promptOf(env);
+}
+
 const firstTurn = (prompt, observation) => `${prompt}\n\n${observation}`;
 const nextTurn = observation => observation;
 /** A relaunched process lost its conversation: the same first turn, saying so. */

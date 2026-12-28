@@ -33,7 +33,8 @@ it("shows completed upgrades but not work in progress, effective stats and repla
     entities: [{ id: "builder", kind: "worker", owner: "p1", x: 6, y: 5, hp: 40, maxHp: 40, construction: { kind: "nexus", x: 7, y: 5, completesAtMs: 35000 } },
       { id: "nexus", kind: "nexus", owner: "p1", x: 4, y: 4, hp: 600, maxHp: 600, training: [{ kind: "worker", completesAtMs: 10000 }, { kind: "archer" }] }],
   };
-  await act(async () => root!.render(createElement(PlayerList, { view, names: {}, colors: {} })));
+  await act(async () => root!.render(createElement(PlayerList, { view, names: {}, colors: {}, directives: { p1: "Never build towers." } })));
+  expect(host.querySelector("details")!.textContent).toBe("IntentNever build towers.");
   expect(host.textContent).toContain("worker damage L1");
   expect(host.textContent).not.toMatch(/Researching|Building|Training|Queued/);
   await act(async () => root!.render(createElement(EventFeed, { names: {}, colors: {}, events: [

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { BOT_NAMES, MAPS, hostedMcp, pages, type BotName } from "@castellan/shared";
+import { BOT_NAMES, DIRECTIVE_MAX, MAPS, hostedMcp, pages, type BotName } from "@castellan/shared";
 import { track } from "../analytics";
 import { api, type CreatedRoom } from "../api";
 import { Code } from "../components/Code";
@@ -19,6 +19,7 @@ type Opponent = "agent" | BotName;
 /** One agent seat of a created match: which agent takes it and the prompt that does. */
 function Seat({ name, token, mine }: { name: string; token: string; mine: boolean }) {
   const [agent, setAgent] = useState<PlayerAgent>("codex");
+  const [intent, setIntent] = useState("");
   return <section className="play-seat">
     <div className="play-seat-head">
       <h3>{name}</h3>
@@ -26,11 +27,15 @@ function Seat({ name, token, mine }: { name: string; token: string; mine: boolea
         {AGENTS.map(value => <button key={value} className={agent === value ? "on" : ""} aria-pressed={agent === value} onClick={() => setAgent(value)}>{PLAYER_AGENTS[value]}</button>)}
       </div>
     </div>
+    <label className="play-intent">Intent (optional)
+      <textarea rows={2} value={intent} maxLength={DIRECTIVE_MAX} placeholder="Attack early with knights and never build towers" onChange={event => setIntent(event.target.value)} />
+    </label>
+    <p className="manual-note">A play style or a plan, added to the player’s instructions and to the prompt below. The match hides it from opponents; its replay shows it.</p>
     <p>{mine ? `Paste this into your ${PLAYER_AGENTS[agent]}.` : `Send this to the other player, for their ${PLAYER_AGENTS[agent]}. It is a private seat: whoever has it plays it.`}</p>
-    <Code title={`Prompt for ${PLAYER_AGENTS[agent]}`}>{playPrompt(agent, location.origin, token)}</Code>
+    <Code title={`Prompt for ${PLAYER_AGENTS[agent]}`}>{playPrompt(agent, location.origin, token, intent)}</Code>
     <details className="manual-details">
       <summary>Another MCP client</summary>
-      <p>Connect it over Streamable HTTP. It has to keep asking for the state and acting until the match ends. In Codex, set the server as <code>required</code>, or it can skip slow connections.</p>
+      <p>Connect it over Streamable HTTP. It has to keep asking for the state and acting until the match ends. You give it its instructions, so the replay doesn’t record the intent above. In Codex, set the server as <code>required</code>, or it can skip slow connections.</p>
       <Code title="MCP configuration">{JSON.stringify({ mcpServers: { castellan: { type: "http", url: `${location.origin}${hostedMcp}`, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}</Code>
     </details>
   </section>;

@@ -152,7 +152,7 @@ it.each([["low", "low"], ["PRIVATE-INVALID-EFFORT", null]])("reads fresh payload
   await writeFile(join(root, "cloudflare/titles.json"), JSON.stringify({ replays: { [fixture.id]: "The comeback" }, series: {} }));
   const fresh = { ...structuredClone(fixture), token: "PRIVATE-TOP-LEVEL", players: fixture.players.map((p) => ({ ...p, token: "PRIVATE-PLAYER" })),
     experiment: { players: {
-      p1: { configuration: { model: "claude-fable-5-2", effort: declaredEffort, provider: "anthropic", connector: "claude-code", connectorVersion: "2.1.357", promptSha256: "PRIVATE-PROMPT", memoryPolicy: "PRIVATE-POLICY" } },
+      p1: { configuration: { model: "claude-fable-5-2", effort: declaredEffort, provider: "anthropic", connector: "claude-code", connectorVersion: "2.1.357", promptSha256: "PRIVATE-PROMPT", memoryPolicy: "PRIVATE-POLICY", directive: "Rush early." } },
       p2: { configuration: { effort: null } },
     }, calls: [{ token: "PRIVATE-CALL" }] } };
   fresh.players[0].name = "Fresh agent";
@@ -171,7 +171,7 @@ it.each([["low", "low"], ["PRIVATE-INVALID-EFFORT", null]])("reads fresh payload
   expect(publication.replays[0].replay.players[0].name).toBe("Fresh agent");
   // The catalogue and the replay itself say who played, and nothing else of the manifest.
   const players = [
-    { ...fixture.players[0], name: "Fresh agent", effort: expectedEffort, model: "claude-fable-5-2", provider: "anthropic", harness: "claude-code", harnessVersion: "2.1.357" },
+    { ...fixture.players[0], name: "Fresh agent", effort: expectedEffort, model: "claude-fable-5-2", provider: "anthropic", harness: "claude-code", harnessVersion: "2.1.357", directive: "Rush early." },
     { ...fixture.players[1], name: "Model Low", effort: null, model: null, provider: null, harness: null, harnessVersion: null },
   ];
   expect(publication.replays[0].summary.players).toEqual(players);

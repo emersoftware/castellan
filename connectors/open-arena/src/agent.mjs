@@ -62,7 +62,9 @@ export async function playOpen(seatId = process.env.CASTELLAN_ARENA_SEAT ?? proc
   const version = await connectorVersion(player.harness === 'claude' ? 'claude' : player.harness);
   await emit({ kind: 'agent_started', harness: player.harness, requestedModel: player.model, version, room: bootstrap.room, player: bootstrap.player });
   await reportConfiguration({ ...launchConfiguration({ connector, model: player.model, connectorVersion: version, prompt: promptOf(env), env }),
-    memoryPolicy: 'fresh-container-home; no-cross-match-memory', contextPolicy: 'open-arena; turns-mjs-protocol; resume-between-decisions; default-harness-tools' }, { env });
+    memoryPolicy: 'fresh-container-home; no-cross-match-memory', contextPolicy: 'open-arena; turns-mjs-protocol; resume-between-decisions; default-harness-tools',
+    // Its briefing can carry the seat's spectator token; the trusted audit keeps every input.
+    directive: null }, { env });
   const game = seat({ env }); let session, lastTick = 0, child, stopping = false, over = false;
   const started = Date.now();
   const terminate = () => { stopping = true; if (child) { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* the process group already exited */ } } };

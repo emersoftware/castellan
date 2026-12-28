@@ -183,7 +183,7 @@ checkpoints and replays as `experiment` and `timing`:
 - engine identity (git revision, a SHA-256 of the runtime sources and lockfile, Node version),
   the rules hash and the base guide hash;
 - each player's declared agent (model, provider, effort, connector and version, prompt hash, memory
-  and context policy) and every change to it. Unknown values are `null`, never inferred
+  and context policy, and its `directive`: what it was told beyond the default instruction) and every change to it. Unknown values are `null`, never inferred
   from display names. The one exception is old recordings whose harness recorded nothing:
   a migration (2026-12-24) worked out model, effort, provider and harness from the player's
   name and the launchers and sessions of those days. They are kept apart in `migrated.inferred`,

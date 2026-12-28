@@ -3,11 +3,11 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AGENT_ACTIVITY_STATES, isGenericConnector, type AgentActivity, type AgentConfiguration, type ExperimentManifest, type PlayerId, type PlayerTiming, type Ruleset } from "@castellan/shared";
+import { AGENT_ACTIVITY_STATES, DIRECTIVE_MAX, isGenericConnector, type AgentActivity, type AgentConfiguration, type ExperimentManifest, type PlayerId, type PlayerTiming, type Ruleset } from "@castellan/shared";
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 const unknownAgent = (): AgentConfiguration => ({ model: null, provider: null, effort: null, connector: null,
-  connectorVersion: null, promptSha256: null, memoryPolicy: null, contextPolicy: null });
+  connectorVersion: null, promptSha256: null, memoryPolicy: null, contextPolicy: null, directive: null });
 
 /** Strict allow-list: accidentally passing an environment/config object must never record secrets. */
 export function agentConfiguration(input: unknown): AgentConfiguration {
@@ -15,7 +15,9 @@ export function agentConfiguration(input: unknown): AgentConfiguration {
   const result = unknownAgent();
   for (const [key, value] of Object.entries(input)) {
     if (!Object.hasOwn(result, key)) throw new Error(`unknown agent configuration field: ${key}`);
-    if (value !== null && (typeof value !== "string" || value.length > 256 || /[\r\n]/.test(value))) throw new Error(`invalid agent configuration field: ${key}`);
+    // A directive is free text; every other field is a short label.
+    const valid = value === null || (typeof value === "string" && (key === "directive" ? value.length <= DIRECTIVE_MAX : value.length <= 256 && !/[\r\n]/.test(value)));
+    if (!valid) throw new Error(`invalid agent configuration field: ${key}`);
     if (key === "promptSha256" && value !== null && !/^[a-f0-9]{64}$/.test(value as string)) throw new Error("promptSha256 must be a lowercase SHA-256 digest");
     result[key as keyof AgentConfiguration] = value as string | null;
   }

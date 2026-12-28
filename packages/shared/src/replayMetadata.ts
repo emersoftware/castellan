@@ -1,4 +1,4 @@
-import type { PublicAgent, ReplayFile } from "./protocol.ts";
+import { DIRECTIVE_MAX, type PublicAgent, type ReplayFile } from "./protocol.ts";
 
 /** Reasoning efforts a harness may declare, from none to the most; "none" and "off" turn reasoning off. */
 export const EFFORTS = ["none", "off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"] as const;
@@ -49,6 +49,7 @@ export function replayPlayerSummaries(replay: Pick<ReplayFile, "players" | "expe
     const model = declared(configuration?.model ?? player.model ?? inferred?.model);
     const harness = declared(configuration?.connector ?? player.harness ?? inferred?.harness);
     const effort = declared(configuration?.effort ?? player.effort ?? inferred?.effort)?.toLowerCase();
+    const directive = declared(configuration?.directive ?? player.directive, DIRECTIVE_MAX);
     return {
       id: player.id, name: player.name, side: player.side, team: player.team,
       model,
@@ -56,8 +57,9 @@ export function replayPlayerSummaries(replay: Pick<ReplayFile, "players" | "expe
       effort: EFFORTS.find((known) => known === effort) ?? null,
       harness,
       harnessVersion: declared(configuration?.connectorVersion ?? player.harnessVersion ?? inferred?.harnessVersion),
+      ...(directive ? { directive } : {}),
     };
   });
 }
 
-const declared = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, DECLARED_MAX) : null;
+const declared = (value: unknown, max = DECLARED_MAX) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;

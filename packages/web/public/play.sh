@@ -7,6 +7,7 @@
 #   - its only tools are the game's, over MCP: no shell, files, web, plugins or other MCP servers;
 #   - it runs in an empty temporary directory, without your settings, project instructions or memory.
 # With CASTELLAN_TOKEN it takes that seat of a match; without it, it opens one against a bot.
+# CASTELLAN_DIRECTIVE adds an instruction for the player, such as a play style; the match's public replay shows it.
 # It needs Node.js 22 or later and prints the match's progress, result and replay. A match lasts up to
 # 20 minutes, and it writes only a temporary directory and a log in ~/.local/state/castellan.
 set -eu

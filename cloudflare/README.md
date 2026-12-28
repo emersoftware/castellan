@@ -82,7 +82,7 @@ when its match ended. The importer skips built-in bots (also by their bare names
 and `demo:*` recordings. It rebuilds a series only from all 3 finished portable
 replays, never from private checkpoint files, because those contain tokens.
 Published replays include their recorded chat and scripts, like the local viewer, and who
-played each seat: model, provider, effort, harness and version, marked when a migration
+played each seat: model, provider, effort, harness and version, and the directive it was given, if any; marked when a migration
 inferred them ([experiment record](../docs/architecture.md#experiment-record)). The rest of the experiment
 manifest (prompt hash, policies, call timings) stays in the original recording.
 
