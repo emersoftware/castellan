@@ -49,7 +49,7 @@ export function replayPlayerSummaries(replay: Pick<ReplayFile, "players" | "expe
     const model = declared(configuration?.model ?? player.model ?? inferred?.model);
     const harness = declared(configuration?.connector ?? player.harness ?? inferred?.harness);
     const effort = declared(configuration?.effort ?? player.effort ?? inferred?.effort)?.toLowerCase();
-    const directive = declared(configuration?.directive ?? player.directive, DIRECTIVE_MAX);
+    const directive = declared(configuration?.directive ?? player.directive ?? inferred?.directive, DIRECTIVE_MAX);
     return {
       id: player.id, name: player.name, side: player.side, team: player.team,
       model,

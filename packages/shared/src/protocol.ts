@@ -428,7 +428,7 @@ export interface ReplayFile {
   chat?: boolean;
   /**
    * This recording was rewritten under today's names and with every rule field explicit; the original is archived.
-   * `inferred`: who played a seat where its harness did not record it, worked out afterwards from the player's name and
+   * `inferred`: who played a seat, and what it was told, where its harness did not record it, worked out afterwards from the player's name and
    * the launchers and sessions of those days. It never replaces a recorded value.
    */
   migrated?: { at: string; originalSha256: string; inferred?: Record<PlayerId, Partial<PublicAgent>> };

@@ -11,6 +11,7 @@ import { parseArgs } from "node:util";
 import { ApiError, client, newRoom } from "@castellan/cli";
 import { BOT_NAMES, EFFORTS, MAPS, outcomeText, pagePath, pages, routes, seatOver, winnersOf } from "@castellan/shared";
 import { runDirectory, seat } from "./game.mjs";
+import { directiveOf } from "./turns.mjs";
 
 const HARNESSES = {
   codex: {
@@ -90,6 +91,7 @@ async function follow(game, keeperEnded) {
 async function main() {
   const { harness, ...choice } = choices(process.argv.slice(2));
   const spec = HARNESSES[harness], site = process.env.CASTELLAN_SITE ?? "";
+  try { directiveOf(); } catch (error) { throw new LaunchError(/** @type {Error} */ (error).message); }
   await checkHarness(spec);
   const token = process.env.CASTELLAN_TOKEN || await openMatch({ site, name: choice.model ?? spec.name, ...choice });
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !SESSION_VARIABLES.test(name))), CASTELLAN_TOKEN: token };

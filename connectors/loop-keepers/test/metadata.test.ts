@@ -35,11 +35,11 @@ it("records known CLI choices, leaves defaults unknown and never copies prompt o
   expect(cfg.promptSha256).toBe(createHash("sha256").update("task with experiment directive").digest("hex"));
   expect(JSON.stringify(cfg)).not.toMatch(/seat-secret|provider-secret|task with experiment directive/);
   expect(launchConfiguration({ connector: "codex", args: [], env: {} })).toMatchObject({ model: null, effort: null, promptSha256: null, directive: null });
-  // What the player was told beyond the default is recorded; a cut one says so.
+  // What the player was told beyond the default is recorded; one it could not keep whole stops the launch.
   const told = (env: Record<string, string>) => launchConfiguration({ connector: "codex", env }).directive;
   expect(told({ CASTELLAN_PROMPT: "Play to lose.", CASTELLAN_DIRECTIVE: "Hide it." })).toBe("Play to lose.\n\nHide it.");
-  expect(told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX + 1) })).toMatch(/^x+ \[…\]$/);
-  expect(told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX + 1) })).toHaveLength(DIRECTIVE_MAX);
+  expect(told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX) })).toHaveLength(DIRECTIVE_MAX);
+  expect(() => told({ CASTELLAN_DIRECTIVE: "x".repeat(DIRECTIVE_MAX + 1) })).toThrow("shorten it");
   expect(launchConfiguration({ connector: "codex", args: ["--config=model=\"configured\"", "-cmodel_reasoning_effort='low'"], env: {} }))
     .toMatchObject({ model: "configured", effort: "low" });
   expect(launchConfiguration({ connector: "claude-code", args: ["--model=sonnet", "--effort", "low"], env: {} }))

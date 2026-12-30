@@ -127,6 +127,8 @@ it("takes the seat of a token with an isolated Claude Code outside the launching
 it("explains what to fix before it takes a seat", async () => {
   const url = await gameServer(), { env } = await fakeHarnesses({ signedIn: false });
   const player = (...args: string[]) => run(process.execPath, [path("../player.mjs"), ...args], { ...env, CASTELLAN_SERVER: url });
+  expect((await run(process.execPath, [path("../player.mjs"), "codex"], { ...env, CASTELLAN_SERVER: url, CASTELLAN_DIRECTIVE: "x".repeat(2001) })).stderr)
+    .toBe("castellan: the player's instruction has 2001 characters; the recording keeps up to 2000, so shorten it\n");
   expect(await player("codex")).toMatchObject({ code: 1, stdout: "", stderr: "castellan: Codex is not signed in; run `codex login` first\n" });
   expect((await player("gemini")).stderr).toContain("usage: play.sh codex|claude");
   expect((await player("claude", "--effort", "huge")).stderr).toContain("unknown effort huge");

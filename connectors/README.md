@@ -103,7 +103,7 @@ A keeper reports who plays its seat: model, provider, effort, harness and versio
 
 Each decision continues 1 private conversation per match: Codex, OpenCode, Cursor, DeepSeek and MiniMax Code resume their session. Claude Code continues through its Stop hook. Antigravity keeps one `agy` conversation. No keeper loads user settings, project files or cross-match memory.
 
-`CASTELLAN_DIRECTIVE` adds 1 extra instruction to that player's prompt, for experiments (e.g. a play style). Set it inline on one player's launch only. It survives relaunches and is printed on stderr at launch. The recording keeps it (up to 2000 characters; a longer one ends in ` […]`), and the published replay shows it to everyone as the player's intent. Opponents never see it during the match. When `CASTELLAN_PROMPT` replaces the default instruction, the recording keeps the whole instruction. The DeepSeek and OpenCode players also record the directive in `run.json`.
+`CASTELLAN_DIRECTIVE` adds 1 extra instruction to that player's prompt, for experiments (e.g. a play style). Set it inline on one player's launch only. It survives relaunches and is printed on stderr at launch. The recording keeps it (up to 2000 characters; with a longer one the player does not start), and the published replay shows it to everyone as the player's intent. Opponents never see it during the match. When `CASTELLAN_PROMPT` replaces the default instruction, the recording keeps the whole instruction. The DeepSeek and OpenCode players also record the directive in `run.json`.
 
 ```sh
 CASTELLAN_DIRECTIVE="TOWER RUSH: open with an aggressive tower rush." CASTELLAN_TOKEN=<token> connectors/loop-keepers/codex/play.sh -m gpt-6.1-sol

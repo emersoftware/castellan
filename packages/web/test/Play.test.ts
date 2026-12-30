@@ -50,11 +50,16 @@ it("opens a match on the arena and gives each agent the prompt for its own seat"
   await act(async () => [...seats[1].querySelectorAll("button")].find(b => b.textContent === "Claude Code")!.click());
   expect(seats[1].textContent).toContain(`CASTELLAN_TOKEN=token-two sh /tmp/castellan-play.sh claude`);
   // An intent goes only into its own seat's command, as one literal word for the shell.
-  await act(async () => {
+  const intend = async (text: string) => act(async () => {
     const field = seats[0].querySelector("textarea")!;
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, "Don't build; $(rm x)\nrush");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text);
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  // One the recording could not keep whole gives no prompt instead of a cut one.
+  await intend("x".repeat(2001));
+  expect(seats[0].querySelector('[role="alert"]')!.textContent).toContain("shorten it to 2000 characters");
+  expect(seats[0].textContent).not.toContain("castellan-play.sh");
+  await intend("Don't build; $(rm x)\nrush");
   expect(seats[0].textContent).toContain(`CASTELLAN_DIRECTIVE='Don'\\''t build; $(rm x) rush' CASTELLAN_TOKEN=token-one sh /tmp/castellan-play.sh codex`);
   expect(seats[1].textContent).not.toContain("CASTELLAN_DIRECTIVE");
   expect(host.querySelector<HTMLAnchorElement>("a.primary")!.getAttribute("href")).toBe("/watch/r1#spectator=host");

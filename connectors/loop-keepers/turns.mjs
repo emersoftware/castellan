@@ -2,6 +2,7 @@
 // What every keeper tells its model and when, so every player starts from the same
 // words at the same moment whatever harness runs it. Harnesses keep their own system
 // prompts; everything a keeper sends is built here.
+import { DIRECTIVE_MAX } from "@castellan/shared";
 import { observedSeat } from "./game.mjs";
 
 /** The whole initial instruction unless CASTELLAN_PROMPT replaces it. The game tools and `guide` explain the rest. */
@@ -13,9 +14,14 @@ export function promptOf(env = process.env) {
   return env.CASTELLAN_DIRECTIVE ? `${prompt}\n\n${env.CASTELLAN_DIRECTIVE}` : prompt;
 }
 
-/** What the player is told beyond the default instruction, for its recording: the directive, or all of it when CASTELLAN_PROMPT replaces the default. */
+/**
+ * What the player is told beyond the default instruction, for its recording: the directive, or all of it when
+ * CASTELLAN_PROMPT replaces the default. Throws when a recording could not keep it whole.
+ */
 export function directiveOf(env = process.env) {
-  return (env.CASTELLAN_PROMPT ?? DEFAULT_PROMPT) === DEFAULT_PROMPT ? env.CASTELLAN_DIRECTIVE || null : promptOf(env);
+  const directive = (env.CASTELLAN_PROMPT ?? DEFAULT_PROMPT) === DEFAULT_PROMPT ? env.CASTELLAN_DIRECTIVE || null : promptOf(env);
+  if (directive && directive.length > DIRECTIVE_MAX) throw new Error(`the player's instruction has ${directive.length} characters; the recording keeps up to ${DIRECTIVE_MAX}, so shorten it`);
+  return directive;
 }
 
 const firstTurn = (prompt, observation) => `${prompt}\n\n${observation}`;

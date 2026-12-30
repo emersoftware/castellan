@@ -194,11 +194,11 @@ it("keeps recorded sandbox interruptions, which the viewer needs to re-simulate,
 });
 
 it("keeps the provenance of a rewritten recording", () => {
-  const migrated = { at: "2026-10-22", originalSha256: "a".repeat(64), inferred: { p1: { model: "gpt-6.1-sol", effort: "low" as const, harness: "codex" } } };
+  const migrated = { at: "2026-10-22", originalSha256: "a".repeat(64), inferred: { p1: { model: "gpt-6.1-sol", effort: "low" as const, harness: "codex", directive: "Only knights" } } };
   const published = publicReplay({ ...structuredClone(fixture), migrated });
   expect(published.migrated).toEqual(migrated);
   // The published copy says the same again when it is published from itself.
-  expect(published.players[0]).toMatchObject({ model: "gpt-6.1-sol", effort: "low", harness: "codex", provider: "openai", harnessVersion: null });
+  expect(published.players[0]).toMatchObject({ model: "gpt-6.1-sol", effort: "low", harness: "codex", provider: "openai", harnessVersion: null, directive: "Only knights" });
   expect(publicReplay(published)).toEqual(published);
   const recorded = { players: { p1: { configuration: { model: "gpt-6-astra" } } } } as unknown as ReplayFile["experiment"];
   expect(publicReplay({ ...structuredClone(fixture), migrated, experiment: recorded }).players[0]).toMatchObject({ model: "gpt-6-astra", effort: "low" });

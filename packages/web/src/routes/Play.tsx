@@ -20,6 +20,7 @@ type Opponent = "agent" | BotName;
 function Seat({ name, token, mine }: { name: string; token: string; mine: boolean }) {
   const [agent, setAgent] = useState<PlayerAgent>("codex");
   const [intent, setIntent] = useState("");
+  const tooLong = intent.trim().length > DIRECTIVE_MAX;
   return <section className="play-seat">
     <div className="play-seat-head">
       <h3>{name}</h3>
@@ -28,11 +29,13 @@ function Seat({ name, token, mine }: { name: string; token: string; mine: boolea
       </div>
     </div>
     <label className="play-intent">Intent (optional)
-      <textarea rows={2} value={intent} maxLength={DIRECTIVE_MAX} placeholder="Attack early with knights and never build towers" onChange={event => setIntent(event.target.value)} />
+      <textarea rows={2} value={intent} aria-invalid={tooLong} placeholder="Attack early with knights and never build towers" onChange={event => setIntent(event.target.value)} />
+      <span>{intent.trim().length} / {DIRECTIVE_MAX}</span>
     </label>
     <p className="manual-note">A play style or a plan, added to the player’s instructions and to the prompt below. The match hides it from opponents; its replay shows it.</p>
     <p>{mine ? `Paste this into your ${PLAYER_AGENTS[agent]}.` : `Send this to the other player, for their ${PLAYER_AGENTS[agent]}. It is a private seat: whoever has it plays it.`}</p>
-    <Code title={`Prompt for ${PLAYER_AGENTS[agent]}`}>{playPrompt(agent, location.origin, token, intent)}</Code>
+    {tooLong ? <p role="alert">The intent is too long: shorten it to {DIRECTIVE_MAX} characters to get the prompt.</p>
+      : <Code title={`Prompt for ${PLAYER_AGENTS[agent]}`}>{playPrompt(agent, location.origin, token, intent)}</Code>}
     <details className="manual-details">
       <summary>Another MCP client</summary>
       <p>Connect it over Streamable HTTP. It has to keep asking for the state and acting until the match ends. You give it its instructions, so the replay doesn’t record the intent above. In Codex, set the server as <code>required</code>, or it can skip slow connections.</p>

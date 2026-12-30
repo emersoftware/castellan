@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ApiError } from "@castellan/cli";
-import { defaultProvider, DIRECTIVE_MAX, routes } from "@castellan/shared";
+import { defaultProvider, routes } from "@castellan/shared";
 import { seat } from "./game.mjs";
 import { directiveOf } from "./turns.mjs";
 
@@ -34,10 +34,6 @@ function codexConfig(args, key) {
   }
   return result;
 }
-
-/** A cut directive says so. */
-const CUT = " […]";
-const recordedDirective = text => text && text.length > DIRECTIVE_MAX ? text.slice(0, DIRECTIVE_MAX - CUT.length) + CUT : text;
 
 const clean = value => typeof value === "string" && value.trim() ? value.trim().slice(0, 256) : null;
 // Every LLM keeper uses the turns in turns.mjs: first turn = instruction + observation in prep,
@@ -76,7 +72,7 @@ export function launchConfiguration({ connector, args = [], prompt, model, effor
     promptSha256: typeof prompt === "string" ? createHash("sha256").update(prompt).digest("hex") : null,
     memoryPolicy: clean(memoryPolicy ?? env.CASTELLAN_MEMORY_POLICY),
     contextPolicy: clean(contextPolicy ?? env.CASTELLAN_CONTEXT_POLICY),
-    directive: recordedDirective(directiveOf(env)),
+    directive: directiveOf(env),
   };
 }
 

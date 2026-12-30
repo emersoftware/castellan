@@ -186,7 +186,8 @@ checkpoints and replays as `experiment` and `timing`:
   and context policy, and its `directive`: what it was told beyond the default instruction) and every change to it. Unknown values are `null`, never inferred
   from display names. The one exception is old recordings whose harness recorded nothing:
   a migration (2026-12-24) worked out model, effort, provider and harness from the player's
-  name and the launchers and sessions of those days. They are kept apart in `migrated.inferred`,
+  name and the launchers and sessions of those days, and the literal `directive` of the two battles whose
+  launcher kept it (`796f00b9`, `7db68d33`). They are kept apart in `migrated.inferred`,
   never replace a recorded value, and the viewer marks them "inferred". A recording that names its
   harness but not its provider shows that harness's usual one (`defaultProvider`); for Claude
   Code that assumes neither Bedrock nor Vertex. Hosts declare with `agent` when creating a room, `POST /agent-config`
